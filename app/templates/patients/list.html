@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}Data Pasien{% endblock %}
+{% import "_macros.html" as m with context %}
+{% block content %}
+{% call m.page_head('Data Pasien & Riwayat', 'No. RM otomatis, cek NIK ganda, dan riwayat pemeriksaan') %}
+  {% if g.user.role != 'patologi' %}<a href="{{ url_for('patients.baru') }}" class="btn btn-primary">{{ m.ico('person_add') }}Tambah Pasien</a>{% endif %}{% endcall %}
+{% set mtab = 'patients' %}{% include "master/_tabs.html" %}
+<section class="card overflow-hidden">
+  <form method="get" class="p-4 border-b border-light-outline-variant bg-light-surface-container-low flex flex-wrap gap-2">
+    <div class="relative flex-1 min-w-[240px]"><span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">search</span>
+      <input type="search" name="q" value="{{ q }}" placeholder="Cari No. RM, NIK, nama, atau no. HP..." class="input pl-10"></div>
+    <button class="btn btn-primary">Cari</button>{% if q %}<a href="{{ url_for('patients.index') }}" class="btn btn-outline">Reset</a>{% endif %}</form>
+  {% if rows %}<div class="overflow-x-auto"><table class="w-full text-left border-collapse">
+    <thead class="bg-light-surface-container-low border-b border-light-outline-variant"><tr><th class="th">No. RM</th><th class="th">Pasien &amp; NIK</th><th class="th">Tgl Lahir / Gender</th><th class="th">Kontak &amp; Alamat</th><th class="th">Aksi</th></tr></thead>
+    <tbody class="divide-y divide-light-outline-variant">{% for p in rows %}<tr class="hover:bg-light-surface-container-low">
+      <td class="td font-mono text-mono-md text-light-primary tabular-nums">{{ p.no_rm }}</td>
+      <td class="td"><p class="font-body text-body-md">{{ p.nama }}</p><p class="font-mono text-mono-sm text-light-on-surface-variant">NIK {{ p.nik or '—' }}</p></td>
+      <td class="td font-body text-body-sm">{{ p.tgl_lahir|dmy }} ({{ p.jenis_kelamin }})</td>
+      <td class="td font-body text-body-sm text-light-on-surface-variant">{{ p.no_hp }} • {{ p.alamat }}</td>
+      <td class="td"><div class="flex flex-wrap gap-1.5">
+        <a class="btn btn-outline btn-sm" href="{{ url_for('patients.detail', pid=p.id) }}">Riwayat</a>
+        {% if g.user.role != 'patologi' %}<a class="btn btn-outline btn-sm" href="{{ url_for('patients.edit', pid=p.id) }}">Ubah</a>{% endif %}
+        {% if g.user.role == 'admin' %}<form method="post" action="{{ url_for('patients.hapus', pid=p.id) }}" data-confirm="Hapus pasien {{ p.nama }}?">{{ m.csrf() }}<button class="btn btn-danger-outline btn-sm">Hapus</button></form>{% endif %}</div></td></tr>{% endfor %}</tbody></table></div>
+  {% else %}{{ m.empty('person_off', 'Pasien tidak ditemukan.') }}{% endif %}
+  {{ m.pager(hal, total, per_page, 'patients.index', q=q) }}
+</section>
+{% endblock %}

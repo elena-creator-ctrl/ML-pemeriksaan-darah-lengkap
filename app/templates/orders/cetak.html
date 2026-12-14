@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Hasil {{ o.no_order }}{% endblock %}
+{% import "_macros.html" as m with context %}
+{% block content %}
+<div class="no-print flex flex-wrap items-center justify-between gap-3">
+  <div><h1 class="font-headline text-headline-lg text-light-on-surface">Cetak Hasil Laboratorium</h1><p class="font-body text-body-md text-light-on-surface-variant">Gunakan “Cetak” lalu pilih <i>Save as PDF</i> untuk menyimpan.</p></div>
+  <div class="flex gap-2"><button onclick="window.print()" class="btn btn-primary">{{ m.ico('print') }}Cetak / Simpan PDF</button>
+    {% if g.user.role in ('admin','analis','dokter','patologi') %}<a href="{{ url_for('results.laporan', oid=o.id) }}" class="btn btn-outline">{{ m.ico('description') }}Edit Laporan</a>{% endif %}
+    <a href="{{ url_for('results.form', oid=o.id) }}" class="btn btn-outline">Kembali</a></div></div>
+<div class="max-w-[900px] w-full mx-auto">{% include "orders/_laporan_sheet.html" %}</div>
+{% endblock %}

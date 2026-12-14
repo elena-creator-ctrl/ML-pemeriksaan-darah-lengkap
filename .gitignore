@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Database lokal & berkas pendamping (dibuat ulang otomatis / lewat init-db)
+instance/*.db
+instance/*.db-journal
+instance/*.verify-key
+instance/*.cadangan-*
+
+# Secret
+.env
+
+# Node (hanya untuk membangun ulang CSS Tailwind)
+node_modules/

@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% block title %}Beranda{% endblock %}
+{% import "_macros.html" as m with context %}
+{% block content %}
+{% set box = 'bg-light-surface-container-lowest rounded-2xl shadow-sm' %}
+<section class="flex flex-wrap items-end justify-between gap-3 pt-2">
+  <div><h1 class="font-headline text-headline-lg text-light-on-surface">Hai, {{ g.user.nama.split(',')[0] }}!</h1>
+    <p class="font-body text-body-md text-light-on-surface-variant">Selamat {{ salam }}. Mau mengerjakan apa hari ini?</p></div>
+</section>
+<section aria-label="Alur pemeriksaan" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+{% for judul, ket, n, href, art in [
+ ('Order', 'order hari ini', alur.order, url_for('orders.index'), '<rect x="34" y="10" width="52" height="62" rx="8" fill="#ece5ff"/><rect x="48" y="5" width="24" height="12" rx="4" fill="#6d4bd8"/><path d="M44 34h32M44 46h32M44 58h20" stroke="#6d4bd8" stroke-width="4" stroke-linecap="round"/>'),
+ ('Ambil sampel', 'menunggu diambil', alur.sampel, url_for('samples.index'), '<rect x="46" y="8" width="28" height="12" rx="3" fill="#6d4bd8"/><path d="M49 20h22v40a11 11 0 0 1-22 0z" fill="#ece5ff"/><path d="M49 42h22v18a11 11 0 0 1-22 0z" fill="#ff6b81"/>'),
+ ('Input & cek CBC', 'perlu dikerjakan', alur.input, url_for('results.index'), '<rect x="24" y="10" width="72" height="48" rx="8" fill="#ece5ff"/><path d="M34 40h12l6-16 10 26 7-18 5 8h12" fill="none" stroke="#6d4bd8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M48 70h24M60 58v12" stroke="#6d4bd8" stroke-width="5" stroke-linecap="round"/>'),
+ ('Validasi dokter', 'menunggu dokter', alur.validasi, url_for('results.index', status='validasi1'), '<path d="M60 6l30 11v20c0 19-13 31-30 37-17-6-30-18-30-37V17z" fill="#ece5ff"/><path d="M46 39l10 10 19-20" fill="none" stroke="#6d4bd8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>')] %}
+  <a href="{{ href }}" class="{{ box }} p-4 flex flex-col gap-2 hover:shadow-lg transition-shadow">
+    <svg viewBox="0 0 120 80" class="w-full h-20" aria-hidden="true">{{ art|safe }}</svg>
+    <span class="font-title text-title-md text-light-on-surface">{{ judul }}</span>
+    <span class="font-body text-body-sm text-light-on-surface-variant"><b class="text-title-lg text-light-primary tabular-nums">{{ n }}</b> {{ ket }}</span></a>
+{% endfor %}
+</section>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+  <section class="{{ box }} p-5 flex flex-col gap-3">
+    <h2 class="font-title text-title-lg text-light-on-surface">Nilai kritis</h2>
+    {% for o in kritis %}<a href="{{ url_for('results.form', oid=o.id) }}" class="rounded-xl p-3 bg-critical-container text-on-critical-container flex items-center gap-3">
+      {{ m.ico('warning', 20) }}<span class="min-w-0"><b class="block truncate">{{ o.pasien }}</b><span class="text-body-sm">{{ o.rincian }}</span></span></a>
+    {% else %}<p class="font-body text-body-md text-light-on-surface-variant">Tidak ada nilai kritis yang menunggu.</p>{% endfor %}
+  </section>
+  <section class="{{ box }} p-5 lg:col-span-2 flex flex-col gap-1">
+    <div class="flex items-center justify-between"><h2 class="font-title text-title-lg text-light-on-surface">Tugas berjalan</h2>
+      <a href="{{ url_for('orders.index') }}" class="font-label text-label-md text-light-primary hover:underline">Lihat semua order</a></div>
+    {% for o in tugas %}<a href="{{ url_for('orders.detail', oid=o.id) }}" class="flex flex-wrap items-center justify-between gap-2 py-3 border-b border-light-outline-variant last:border-0 hover:bg-light-surface-container-low">
+      <span class="min-w-0"><b class="block text-light-on-surface truncate">{{ o.pasien }}</b><span class="text-body-sm text-light-on-surface-variant">{{ o.no_order }}, {{ o.tgl_order|tgl }}</span></span>
+      {{ m.chip(o.status) }}</a>
+    {% else %}{{ m.empty('task_alt', 'Semua order sudah selesai.') }}{% endfor %}
+  </section>
+</div>
+{% endblock %}

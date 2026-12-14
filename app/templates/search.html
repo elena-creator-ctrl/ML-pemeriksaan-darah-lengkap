@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Pencarian{% endblock %}
+{% import "_macros.html" as m with context %}
+{% block content %}
+{% call m.page_head('Hasil Pencarian', '“' ~ q ~ '” — pasien, order, dan pemeriksaan') %}{% endcall %}
+<div class="grid lg:grid-cols-2 gap-4 items-start">
+  <section class="card overflow-hidden"><div class="section-h"><h2 class="font-title text-title-lg">Pasien ({{ pasien|length }})</h2></div>
+    {% if pasien %}<ul class="divide-y divide-light-outline-variant">{% for p in pasien %}<li class="px-5 py-3 flex justify-between items-center hover:bg-light-surface-container-low">
+      <a href="{{ url_for('patients.detail', pid=p.id) }}" class="font-body text-body-md hover:text-light-primary">{{ p.nama }}<span class="block text-body-sm text-light-on-surface-variant">NIK {{ p.nik or '—' }}</span></a><span class="font-mono text-mono-md text-light-primary">{{ p.no_rm }}</span></li>{% endfor %}</ul>
+    {% else %}{{ m.empty('person_off', 'Tidak ada pasien.') }}{% endif %}</section>
+  <div class="flex flex-col gap-4">
+    <section class="card overflow-hidden"><div class="section-h"><h2 class="font-title text-title-lg">Order ({{ orders|length }})</h2></div>
+      {% if orders %}<ul class="divide-y divide-light-outline-variant">{% for o in orders %}<li class="px-5 py-3 flex justify-between items-center hover:bg-light-surface-container-low">
+        <div><a class="link-mono" href="{{ url_for('orders.detail', oid=o.id) }}">{{ o.no_order }}</a> <span class="font-mono text-mono-sm">{{ o.kode_antrian }}</span><p class="font-body text-body-sm text-light-on-surface-variant">{{ o.pasien }} • {{ o.tgl_order|tgl }}</p></div>{{ m.chip(o.status) }}</li>{% endfor %}</ul>
+      {% else %}{{ m.empty('inbox', 'Tidak ada order.') }}{% endif %}</section>
+    <section class="card overflow-hidden"><div class="section-h"><h2 class="font-title text-title-lg">Jenis Pemeriksaan ({{ tests|length }})</h2></div>
+      {% if tests %}<ul class="divide-y divide-light-outline-variant">{% for t in tests %}<li class="px-5 py-3 flex justify-between font-body text-body-md"><span>{{ t.nama }} <span class="font-mono text-mono-sm text-light-on-surface-variant">{{ t.kode }}</span></span></li>{% endfor %}</ul>
+      {% else %}{{ m.empty('droplet', 'Tidak ada pemeriksaan.') }}{% endif %}</section></div>
+</div>
+{% endblock %}

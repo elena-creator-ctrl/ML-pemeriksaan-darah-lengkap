@@ -1,0 +1,237 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: "Urbanist", system-ui, sans-serif; }
+  input[type="search"]::-webkit-search-cancel-button { display: none; }
+  input[type="checkbox"] { border-radius: 4px; }
+  select { padding-right: 2.25rem; }
+}
+
+
+@layer components {
+  .card { @apply bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded font-label text-label-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply bg-light-primary text-light-on-primary hover:bg-light-primary-container; }
+  .btn-outline { @apply border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low; }
+  .btn-danger { @apply bg-critical text-on-critical hover:opacity-90; }
+  .btn-danger-outline { @apply border border-critical text-critical bg-light-surface-container-lowest hover:bg-critical-container; }
+  .btn-sm { @apply px-2.5 py-1 text-label-sm; }
+  .input { @apply w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-light-primary focus:border-light-primary; }
+  .input-sm { @apply px-2.5 py-1 text-body-sm; }
+  select.input { @apply pr-9; }
+  .lbl { @apply font-label text-label-md text-light-on-surface; }
+  .th { @apply px-4 py-3 font-label text-label-md text-light-on-surface-variant text-left whitespace-nowrap; }
+  .td { @apply px-4 py-3 align-middle; }
+  .link-mono { @apply font-mono text-mono-md text-light-primary tabular-nums hover:underline; }
+  .tab { @apply px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface; }
+  .tab-on { @apply px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md; }
+  .section-h { @apply px-5 py-4 border-b border-light-outline-variant; }
+}
+
+/* Tema terang/gelap: token warna jadi variabel CSS. Kelas "dark" di <html> mengganti nilainya. */
+@layer base {
+  :root {
+    color-scheme: light;
+    --c-success: 15 123 78;
+    --c-on-success: 255 255 255;
+    --c-success-container: 220 252 231;
+    --c-on-success-container: 6 95 70;
+    --c-warning: 154 116 0;
+    --c-on-warning: 255 255 255;
+    --c-warning-container: 255 246 214;
+    --c-on-warning-container: 154 116 0;
+    --c-info: 3 105 161;
+    --c-on-info: 255 255 255;
+    --c-info-container: 224 242 254;
+    --c-on-info-container: 7 89 133;
+    --c-critical: 186 26 26;
+    --c-on-critical: 255 255 255;
+    --c-critical-container: 254 226 226;
+    --c-on-critical-container: 127 29 29;
+    --c-light-primary: 109 63 196;
+    --c-light-on-primary: 255 255 255;
+    --c-light-primary-container: 76 40 137;
+    --c-light-on-primary-container: 255 255 255;
+    --c-light-secondary: 80 34 145;
+    --c-light-on-secondary: 255 255 255;
+    --c-light-secondary-container: 237 230 247;
+    --c-light-on-secondary-container: 47 20 84;
+    --c-light-tertiary: 47 20 84;
+    --c-light-on-tertiary: 255 255 255;
+    --c-light-tertiary-container: 209 189 237;
+    --c-light-on-tertiary-container: 47 20 84;
+    --c-light-error: 186 26 26;
+    --c-light-on-error: 255 255 255;
+    --c-light-error-container: 255 218 214;
+    --c-light-on-error-container: 147 0 10;
+    --c-light-background: 247 246 249;
+    --c-light-on-background: 30 18 47;
+    --c-light-surface: 247 246 249;
+    --c-light-surface-dim: 230 227 235;
+    --c-light-surface-bright: 255 255 255;
+    --c-light-surface-container-lowest: 255 255 255;
+    --c-light-surface-container-low: 251 251 252;
+    --c-light-surface-container: 240 238 244;
+    --c-light-surface-container-high: 233 230 238;
+    --c-light-surface-container-highest: 220 216 226;
+    --c-light-on-surface: 30 18 47;
+    --c-light-surface-variant: 230 227 235;
+    --c-light-on-surface-variant: 104 93 120;
+    --c-light-outline: 150 140 163;
+    --c-light-outline-variant: 220 216 226;
+    --c-light-inverse-surface: 30 18 47;
+    --c-light-inverse-on-surface: 247 246 249;
+    --c-light-inverse-primary: 140 86 215;
+  }
+  :root.dark {
+    color-scheme: dark;
+    --c-success: 74 222 154;
+    --c-on-success: 6 40 27;
+    --c-success-container: 15 58 41;
+    --c-on-success-container: 167 243 208;
+    --c-warning: 245 196 81;
+    --c-on-warning: 42 31 0;
+    --c-warning-container: 58 46 8;
+    --c-on-warning-container: 255 216 102;
+    --c-info: 124 196 242;
+    --c-on-info: 5 40 61;
+    --c-info-container: 14 53 80;
+    --c-on-info-container: 190 227 250;
+    --c-critical: 255 138 128;
+    --c-on-critical: 59 10 7;
+    --c-critical-container: 74 21 18;
+    --c-on-critical-container: 255 201 196;
+    --c-light-primary: 116 59 196;
+    --c-light-on-primary: 23 10 42;
+    --c-light-primary-container: 143 94 211;
+    --c-light-on-primary-container: 23 10 42;
+    --c-light-secondary: 140 86 215;
+    --c-light-on-secondary: 23 10 42;
+    --c-light-secondary-container: 35 18 59;
+    --c-light-on-secondary-container: 185 152 231;
+    --c-light-tertiary: 165 125 220;
+    --c-light-on-tertiary: 23 10 42;
+    --c-light-tertiary-container: 44 22 76;
+    --c-light-on-tertiary-container: 198 165 243;
+    --c-light-error: 255 180 171;
+    --c-light-on-error: 105 0 5;
+    --c-light-error-container: 90 26 20;
+    --c-light-on-error-container: 255 218 214;
+    --c-light-background: 21 14 30;
+    --c-light-on-background: 233 228 240;
+    --c-light-surface: 21 14 30;
+    --c-light-surface-dim: 15 10 22;
+    --c-light-surface-bright: 48 36 66;
+    --c-light-surface-container-lowest: 30 21 43;
+    --c-light-surface-container-low: 35 25 50;
+    --c-light-surface-container: 40 28 56;
+    --c-light-surface-container-high: 48 36 66;
+    --c-light-surface-container-highest: 58 45 77;
+    --c-light-on-surface: 233 228 240;
+    --c-light-surface-variant: 48 36 66;
+    --c-light-on-surface-variant: 166 154 182;
+    --c-light-outline: 119 107 137;
+    --c-light-outline-variant: 56 43 75;
+    --c-light-inverse-surface: 233 228 240;
+    --c-light-inverse-on-surface: 30 18 47;
+    --c-light-inverse-primary: 63 27 114;
+  }
+  @media print {
+    :root.dark {
+    --c-success: 15 123 78;
+    --c-on-success: 255 255 255;
+    --c-success-container: 220 252 231;
+    --c-on-success-container: 6 95 70;
+    --c-warning: 154 116 0;
+    --c-on-warning: 255 255 255;
+    --c-warning-container: 255 246 214;
+    --c-on-warning-container: 154 116 0;
+    --c-info: 3 105 161;
+    --c-on-info: 255 255 255;
+    --c-info-container: 224 242 254;
+    --c-on-info-container: 7 89 133;
+    --c-critical: 186 26 26;
+    --c-on-critical: 255 255 255;
+    --c-critical-container: 254 226 226;
+    --c-on-critical-container: 127 29 29;
+    --c-light-primary: 63 27 114;
+    --c-light-on-primary: 255 255 255;
+    --c-light-primary-container: 47 20 84;
+    --c-light-on-primary-container: 255 255 255;
+    --c-light-secondary: 80 34 145;
+    --c-light-on-secondary: 255 255 255;
+    --c-light-secondary-container: 237 230 247;
+    --c-light-on-secondary-container: 47 20 84;
+    --c-light-tertiary: 47 20 84;
+    --c-light-on-tertiary: 255 255 255;
+    --c-light-tertiary-container: 209 189 237;
+    --c-light-on-tertiary-container: 47 20 84;
+    --c-light-error: 186 26 26;
+    --c-light-on-error: 255 255 255;
+    --c-light-error-container: 255 218 214;
+    --c-light-on-error-container: 147 0 10;
+    --c-light-background: 247 246 249;
+    --c-light-on-background: 30 18 47;
+    --c-light-surface: 247 246 249;
+    --c-light-surface-dim: 230 227 235;
+    --c-light-surface-bright: 255 255 255;
+    --c-light-surface-container-lowest: 255 255 255;
+    --c-light-surface-container-low: 251 251 252;
+    --c-light-surface-container: 240 238 244;
+    --c-light-surface-container-high: 233 230 238;
+    --c-light-surface-container-highest: 220 216 226;
+    --c-light-on-surface: 30 18 47;
+    --c-light-surface-variant: 230 227 235;
+    --c-light-on-surface-variant: 104 93 120;
+    --c-light-outline: 150 140 163;
+    --c-light-outline-variant: 220 216 226;
+    --c-light-inverse-surface: 30 18 47;
+    --c-light-inverse-on-surface: 247 246 249;
+    --c-light-inverse-primary: 140 86 215;
+    }
+  }
+}
+
+/* Menu samping melengkung */
+.side { position: fixed; inset: 0 auto 0 0; width: 96px; display: flex; flex-direction: column; overflow-y: auto; z-index: 40; }
+.side nav { position: relative; margin: auto 0; width: 88px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; background: #6d4bd8; }
+.side nav::before, .side nav::after { content: ""; position: absolute; left: 0; width: 88px; height: 56px; background: #6d4bd8; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 56'%3E%3Cpath d='M0 0C0 34 88 20 88 56H0Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 56'%3E%3Cpath d='M0 0C0 34 88 20 88 56H0Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat; }
+.side nav::before { bottom: 100%; } .side nav::after { top: 100%; transform: scaleY(-1); }
+.side a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 72px; min-height: 56px; border-radius: 16px; font-size: 11px; font-weight: 600; text-align: center; line-height: 1.15; color: #fff; }
+.side a:hover { background: rgb(255 255 255 / .16); } .side a.on { background: #fff; color: #4c2889; }
+.side a:focus-visible { outline: 2px solid #fff; }
+.konten { width: auto; }
+@media screen and (min-width: 861px) { .konten { margin-left: max(96px, calc((100% - 1440px + 96px) / 2)); margin-right: auto; max-width: min(1440px, calc(100% - 96px)); width: 100%; } }
+@media (max-width: 860px) {
+  .side { position: static; width: auto; display: block; overflow: visible; background: #6d4bd8; border-radius: 0 0 22px 22px; }
+  .side nav { flex-direction: row; overflow-x: auto; width: auto; margin: 0; padding: 8px; }
+  .side nav::before, .side nav::after { display: none; }
+  .side a { flex: none; }
+}
+
+/* Material Symbols (subset lokal) */
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal; font-style: normal; font-size: 24px;
+  display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+  box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+  letter-spacing: normal; text-transform: none; word-wrap: normal;
+  font-feature-settings: "liga"; -webkit-font-feature-settings: "liga"; -webkit-font-smoothing: antialiased;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+.material-symbols-outlined.fill { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff !important; min-height: 0 !important; }
+  .print-area { box-shadow: none !important; border: 0 !important; }
+  @page { size: A4; margin: 14mm; }
+}
+
+/* sentuhan ungu */
+@layer components { .card { border-radius: 18px; box-shadow: 0 1px 2px rgb(76 40 137 / .06), 0 10px 30px -18px rgb(76 40 137 / .35); }
+  .btn { border-radius: 999px; } .input { border-radius: 12px; } .tab, .tab-on { border-radius: 999px; } }
+@media screen { body { background-image: radial-gradient(900px 420px at 100% -5%, rgb(var(--c-light-primary) / .13), transparent 70%), radial-gradient(700px 380px at -10% 0%, rgb(236 72 153 / .07), transparent 70%); background-attachment: fixed; } }

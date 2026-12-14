@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}Master Data{% endblock %}
+{% import "_macros.html" as m with context %}
+{% block content %}
+{% call m.page_head('Master Data, Pasien & Laporan', 'Pusat data pasien, katalog pemeriksaan, dokter pengirim, serta laporan & mutu lab') %}{% endcall %}
+{% set mtab = 'tests' %}{% include "master/_tabs.html" %}
+<section class="card overflow-hidden">
+  <form method="get" class="p-4 border-b border-light-outline-variant bg-light-surface-container-low flex flex-wrap gap-2">
+    <input type="search" name="q" value="{{ q }}" placeholder="Cari nama atau kode pemeriksaan..." class="input max-w-sm">
+    <select name="kategori" class="input w-auto" onchange="this.form.submit()"><option value="">Semua Kategori</option>{% for k in kats %}<option {{ 'selected' if k == kat }}>{{ k }}</option>{% endfor %}</select>
+    <button class="btn btn-primary">Cari</button></form>
+  {% if rows %}<div class="overflow-x-auto"><table class="w-full text-left border-collapse">
+    <thead class="bg-light-surface-container-low border-b border-light-outline-variant"><tr><th class="th">Kode Pemeriksaan</th><th class="th">Kategori</th><th class="th">Jenis Sampel</th><th class="th">Status</th><th class="th">Aksi</th></tr></thead>
+    <tbody class="divide-y divide-light-outline-variant">{% for t in rows %}<tr class="hover:bg-light-surface-container-low">
+      <td class="td"><span class="font-mono text-mono-md text-light-primary">{{ t.kode }}</span> <span class="font-body text-body-md">{{ t.nama }}</span> <span class="font-body text-body-sm text-light-on-surface-variant">({{ t.n_param }} Parameter)</span></td>
+      <td class="td font-body text-body-sm">{{ t.kategori }}</td><td class="td font-body text-body-sm">{{ t.jenis_sampel }}<p class="text-light-on-surface-variant">{{ t.tabung }}</p></td>
+      <td class="td"><span class="{{ S.CHIP }}{{ 'bg-success-container text-on-success-container' if t.aktif else 'bg-light-surface-container-high text-light-on-surface-variant' }}">{{ 'Aktif' if t.aktif else 'Nonaktif' }}</span></td>
+      <td class="td"><div class="flex gap-2"><a class="btn btn-outline btn-sm" href="{{ url_for('master.test_form', tid=t.id) }}">{{ 'Ubah' if g.user.role == 'admin' else 'Lihat' }}</a>
+        {% if g.user.role == 'admin' %}<form method="post" action="{{ url_for('master.test_hapus', tid=t.id) }}" data-confirm="{{ 'Pemeriksaan sudah pernah dipesan dan akan dinonaktifkan. Lanjut?' if t.n_order else 'Hapus pemeriksaan ini?' }}">{{ m.csrf() }}<button class="btn btn-danger-outline btn-sm">Hapus</button></form>{% endif %}</div></td></tr>{% endfor %}</tbody></table></div>
+  {% else %}{{ m.empty('droplet', 'Pemeriksaan tidak ditemukan.') }}{% endif %}
+</section>
+{% endblock %}

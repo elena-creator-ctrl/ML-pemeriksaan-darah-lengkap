@@ -1,11 +1,4 @@
-pandas
-numpy
-matplotlib
-seaborn
-scikit-learn
-lightgbm
-shap
-joblib
-jupyter
-ipykernel
-
+Flask>=3.0
+gunicorn>=23.0
+python-dotenv>=1.0
+openpyxl>=3.1
