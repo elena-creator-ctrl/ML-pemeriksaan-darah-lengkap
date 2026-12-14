@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>HemaCheck</title>
+<meta name="claude:search" content="Prototipe web untuk membantu dokter patologi klinis memeriksa ulang hasil darah lengkap (CBC). Menampilkan saran klasifikasi dari decision tree, penanda nilai di luar rujukan, verifikasi dokter, dan proyeksi prevalensi anemia dengan regresi.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Ungu = tutup tabung EDTA untuk darah lengkap. Layout: pita judul | lembar CBC + panel saran menempel | epidemiologi 2 kolom */
+:root{--bg:#f1eff7;--card:#fff;--fg:#1e1830;--mute:#6a6480;--line:#e3dfee;--acc:#5b2a9d;--accfg:#fff;--soft:#efe8fa;--band:#3b1a6b;--bandfg:#fff;--hi:#b42335;--lo:#1a5fb4;--ref:#cdeadb;--warnbg:#fff1cf;--warnfg:#634400}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14111d;--card:#1e1a2b;--fg:#ece9f5;--mute:#a39dba;--line:#332d47;--acc:#b794f6;--accfg:#1c0b38;--soft:#2b2341;--band:#2a1650;--bandfg:#f3edff;--hi:#ff8d96;--lo:#8cbcff;--ref:#234a39;--warnbg:#3b2f10;--warnfg:#ffdb85;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14111d;--card:#1e1a2b;--fg:#ece9f5;--mute:#a39dba;--line:#332d47;--acc:#b794f6;--accfg:#1c0b38;--soft:#2b2341;--band:#2a1650;--bandfg:#f3edff;--hi:#ff8d96;--lo:#8cbcff;--ref:#234a39;--warnbg:#3b2f10;--warnfg:#ffdb85;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14.5px/1.5 Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap,main{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{background:var(--band);color:var(--bandfg);padding-block:22px 64px}
+h1{font-size:28px;line-height:1.15;margin:0;font-weight:700;letter-spacing:-.01em}
+header p{margin:6px 0 0;opacity:.82;max-width:70ch}
+main{margin-top:-44px;display:grid;gap:20px;padding-bottom:32px}
+h2{font-size:18px;font-weight:700;margin:0 0 14px}
+h3{font-size:14px;font-weight:700;color:var(--acc);margin:20px 0 2px}
+p{margin:6px 0}.mute{color:var(--mute);font-size:13px}a{color:var(--acc)}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+section{background:var(--card);border-radius:14px;padding:22px;min-width:0;box-shadow:0 8px 28px -18px #2a115080}
+#res-unused{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto;border-top:6px solid var(--acc)}
+input,select,textarea,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:100%;min-width:0}
+input:hover,select:hover{border-color:var(--acc)}
+button{cursor:pointer;font-weight:600}button.p{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+label{display:grid;gap:3px;font-size:12.5px;color:var(--mute);font-weight:500}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
+.pr{display:grid;grid-template-columns:minmax(110px,1fr) 92px minmax(90px,1.2fr) 76px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.pr input{width:100%;font-weight:600;font-size:15px;text-align:right}
+.pr b{font-weight:600}.pr small{display:block;color:var(--mute);font-size:11.5px}
+.track{position:relative;height:8px;border-radius:4px;background:var(--soft)}
+.track i{position:absolute;top:0;bottom:0;left:25%;width:50%;background:var(--ref)}
+.track u{position:absolute;top:-4px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:var(--fg)}
+.H{color:var(--hi);font-weight:700}.L{color:var(--lo);font-weight:700}
+.dx{font-size:28px;line-height:1.15;font-weight:700;color:var(--acc);margin:2px 0 8px}
+.empty{background:var(--soft);border-radius:10px;padding:18px;color:var(--fg)}
+.warn{background:var(--warnbg);color:var(--warnfg);border-radius:8px;padding:10px 12px;margin:10px 0;font-size:13.5px}
+ol{margin:6px 0;padding:0;list-style:none}ol li{background:var(--soft);border-radius:6px;padding:5px 10px;margin-bottom:4px}
+textarea{width:100%;min-height:64px}
+.big{font-size:40px;line-height:1.1;font-weight:700;color:var(--acc)}
+.stats{display:flex;flex-wrap:wrap;gap:28px;margin:8px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}.two>div{min-width:0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid var(--line)}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:13px}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}#res{position:static;max-height:none}}
+@media (max-width:520px){.pr{grid-template-columns:minmax(0,1fr) 90px}.pr .track{grid-column:1}section{padding:16px}}
+
+/* aplikasi */
+[hidden]{display:none!important}
+#login{min-height:100vh;display:grid;place-items:center;position:relative;overflow:hidden;background:var(--band);padding:16px}
+.cells{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}#splash>*:not(.cells){position:relative;z-index:1}
+#login>section{position:relative;width:min(400px,100%)}
+#lf{display:grid;gap:12px;animation:up .6s ease both}
+#lf h1{color:var(--fg)}
+.top{background:var(--band);color:var(--bandfg);padding-block:14px 0}
+.top .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.top h1{font-size:20px}.top button{background:transparent;color:inherit;border-color:#ffffff55}
+nav{display:flex;justify-content:flex-start!important;gap:4px;overflow-x:auto;margin-top:12px}
+nav button{border:0!important;border-radius:10px 10px 0 0;padding:10px 16px;white-space:nowrap;opacity:.8}
+nav button[aria-current=page]{background:var(--bg);color:var(--fg);opacity:1}
+main{margin-top:0;padding-top:20px}
+.view{display:grid;gap:20px;animation:up .4s ease both}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.cards section{padding:16px}
+.drop{border:2px dashed var(--acc);border-radius:12px;padding:20px;text-align:center;background:var(--soft);transition:transform .2s}
+.drop.over{transform:scale(1.02)}
+.bar{height:12px;border-radius:6px;background:var(--acc);transform-origin:left;animation:grow .8s ease both}
+.tag{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:700;background:var(--soft)}
+.tag.p1{background:var(--hi);color:var(--card)}.tag.p2{background:var(--warnbg);color:var(--warnfg)}
+.rbc{display:flex;gap:24px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0;text-align:center}
+.cell{border-radius:50%;margin:0 auto 6px;animation:float 3s ease-in-out infinite;transition:width .6s,height .6s,background .6s}
+#out .dx{animation:pop .45s ease both}
+#out li{animation:up .4s ease both}
+svg .trend{animation:draw 1.2s ease both}
+.track u{transition:left .6s cubic-bezier(.3,1.4,.5,1)}
+button{transition:transform .12s}button:active{transform:scale(.96)}
+@keyframes up{from{opacity:0;transform:translateY(10px)}}
+@keyframes pop{from{opacity:0;transform:scale(.9)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes float{50%{transform:translateY(-6px)}}
+@keyframes draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.logo{width:96px;height:96px}
+#splash,#login{min-height:100vh;display:grid;place-items:center;align-content:center;gap:14px;padding:24px;text-align:center;background:var(--band);color:var(--bandfg);position:relative;overflow:hidden}
+#splash h1{font-size:46px}#splash p{margin:0;opacity:.85;font-size:17px}
+#splash .logo{width:140px;height:140px;animation:pop .8s cubic-bezier(.3,1.5,.5,1) both}
+#splash h1,#splash p,#splash button{animation:up .7s ease .35s both}
+#splash button{background:#fff;color:#3b1a6b;border:0;padding:12px 44px;font-size:16px;margin-top:10px}
+.drip{animation:float 3s ease-in-out infinite}
+#login>section{color:var(--fg);text-align:left;display:grid;gap:12px}
+#app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+aside{background:var(--band);color:var(--bandfg);padding:16px 12px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;overflow:auto}
+aside .brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700}aside .logo{width:36px;height:36px}
+#nav{display:grid;gap:4px;margin:0;overflow:visible}
+#nav button,aside .foot button{display:flex;gap:10px;align-items:center;background:transparent;color:inherit;border:0!important;border-radius:8px;padding:10px 12px;text-align:left;width:100%}
+#nav button:hover,aside .foot button:hover{background:#ffffff1f}
+#nav button[aria-current=page]{background:var(--bg);color:var(--fg);opacity:1}
+#nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+aside .foot{margin-top:auto;font-size:13px}
+.content{min-width:0;padding:18px max(16px,env(safe-area-inset-right,0px)) 40px 20px}
+.bar0{display:flex;align-items:center;gap:12px;margin-bottom:14px}.bar0 h1{font-size:22px}
+#burger{display:none}#view{animation:up .4s ease both}
+.side{display:grid;gap:20px}.between{justify-content:space-between}
+.switch{display:flex;gap:6px;align-items:center}
+.tag.p3{background:var(--soft);color:var(--acc)}.tag.p4{background:var(--ref);color:var(--fg)}
+.steps{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:8px 0 16px}.steps li{background:var(--soft);border-radius:20px;padding:6px 14px;font-weight:600}.steps li.on{background:var(--acc);color:var(--accfg)}
+.path{list-style:none}.path li{animation:up .4s ease both}
+.dx{animation:pop .45s ease both}
+.fotos{display:flex;flex-wrap:wrap;gap:8px}.fotos img{max-width:160px;border-radius:8px}video{width:100%;border-radius:8px;margin:8px 0}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:8px;transition:.3s;z-index:20;max-width:90vw}
+#toast.show{opacity:1;transform:translate(-50%,0)}#toast.bad{background:var(--hi);color:var(--card)}
+#cetak{display:none}
+#akunPilih{display:flex;flex-wrap:wrap;gap:6px}#akunPilih button{font-size:12px;padding:5px 9px}
+input[readonly],textarea[readonly]{background:var(--soft);cursor:default}
+.note{background:var(--soft);border-radius:8px;padding:9px 12px;margin:8px 0 4px;font-size:13px}
+.dxl{display:grid;gap:8px;margin-top:6px}.chk{display:flex!important;flex-direction:row;gap:8px;align-items:center;font-size:14px;color:var(--fg)}.chk input{width:auto}.chk .tag{background:var(--warnbg);color:var(--warnfg);font-size:11px}
+@media (max-width:760px){#app{grid-template-columns:minmax(0,1fr)}aside{position:fixed;left:0;width:240px;z-index:15;transform:translateX(-102%);transition:transform .25s}#app.open aside{transform:none}#burger{display:block}.content{padding-left:16px}}
+@media print{body{background:#fff;color:#000}body>*:not(#cetak){display:none!important}#cetak{display:block}.lap{font-size:11.5px;line-height:1.35}.lap th,.lap td{padding:2px 6px;color:#000}.lap h3{color:#000;margin:4px 0 10px}@page{margin:14mm}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<div id="splash"><svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Logo HemaCheck"><path class="drip" d="M32 4C32 4 11 29 11 42a21 21 0 0042 0C53 29 32 4 32 4z" fill="#d9465f"/><path d="M22 42l7 7 14-15" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>HemaCheck</h1><p>Sistem bantu baca, dokter yang memvalidasi.</p><button id="mulai" type="button">Login</button></div>
+<div id="login" hidden><section id="lf"><svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Logo HemaCheck"><path class="drip" d="M32 4C32 4 11 29 11 42a21 21 0 0042 0C53 29 32 4 32 4z" fill="#d9465f"/><path d="M22 42l7 7 14-15" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Masuk ke HemaCheck</h2><label>Email<input id="em" type="email" autocomplete="username"></label><label>Kata sandi<input id="pw" type="password" autocomplete="current-password"></label><button class="p" id="masuk" type="button">Masuk</button><p id="le" class="H" role="alert" hidden></p>
+<div id="pilih" hidden><p class="mute">Pilih peran untuk mengisi email dan kata sandi otomatis:</p><div id="akunPilih"></div></div></section></div>
+<div id="app" hidden><aside><div class="brand"><svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Logo HemaCheck"><path class="drip" d="M32 4C32 4 11 29 11 42a21 21 0 0042 0C53 29 32 4 32 4z" fill="#d9465f"/><path d="M22 42l7 7 14-15" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>HemaCheck</div><nav id="nav"></nav><div class="foot"><p id="who"></p><button id="theme" type="button">Ganti tema</button><button id="exit" type="button">Keluar</button></div></aside>
+<div class="content"><div class="bar0"><button id="burger" type="button" aria-label="Menu">☰</button><h1 id="judul"></h1></div><main id="view" style="padding:0;max-width:1100px"></main></div></div>
+<div id="toast" role="status"></div><div id="cetak"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const C=window.HEMA_CONFIG||{}, LOCAL=!C.url||!C.key;
+const $=i=>document.getElementById(i), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ROLE={admin:"Admin",pendaftaran:"Petugas pendaftaran",atlm:"ATLM (analis)",sppk:"Dokter Sp.PK",auditor:"Auditor mutu"};
+const STATUS={terdaftar:"Menunggu analis",diverifikasi:"Menunggu dokter",divalidasi:"Tervalidasi"};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+let me=null;
+/* ---------- lapisan data: lokal (browser) atau Supabase ---------- */
+function localDB(){
+ const K="h2_",D={u:store.get(K+"u",[]),e:store.get(K+"e",[]),a:store.get(K+"a",[]),k:store.get(K+"k",[])};
+ const keep=()=>["u","e","a","k"].every(x=>store.set(K+x,D[x]));
+ const audit=(aksi,objek)=>{D.a.unshift({waktu:new Date().toISOString(),aktor_nama:me?.nama,aksi,objek});keep()};
+ const hash=async(pw,salt)=>{const b=new TextEncoder().encode(salt+pw);
+  if(globalThis.crypto&&crypto.subtle){const h=await crypto.subtle.digest("SHA-256",b);return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+  let h=5381;for(const c of b)h=((h*33)^c)>>>0;return String(h)};
+ const mk=async(u,pw)=>{const salt=Math.random().toString(36).slice(2)+Date.now().toString(36);return{id:"u"+Date.now()+Math.random().toString(36).slice(2,6),email:u.email,nama:u.nama,role:u.role,aktif:true,salt,hash:await hash(pw,salt)}};
+ const bersih=({salt,hash,...r})=>r;
+ const ready=(async()=>{for(const r of Object.keys(ROLE)){const em=r+"@hemacheck.id";if(!D.u.some(x=>x.email===em))D.u.push(await mk({nama:ROLE[r],email:em,role:r},"hema1234"))}keep()})();
+ return{
+  async masuk(email,pw){await ready;const u=D.u.find(x=>x.email===email.toLowerCase());if(!u||!u.aktif||u.hash!==await hash(pw,u.salt))throw Error("Email atau kata sandi salah");me=bersih(u);audit("MASUK");return me},
+  async keluar(){audit("KELUAR")},
+  async exams(){return D.e},
+  async simpan(e){const i=D.e.findIndex(x=>x.id===e.id),now=new Date().toISOString();
+   if(i<0){if(D.e.some(x=>x.no===e.no))throw Error("Nomor pemeriksaan sudah dipakai");e={...e,dx:[],id:"x"+Date.now()+Math.random(),status:"terdaftar",dibuat:now,dibuat_oleh:me.nama};D.e.unshift(e)}
+   else{const old=D.e[i];if(old.status==="divalidasi")throw Error("Hasil tervalidasi tidak bisa diubah");
+    if(e.status==="diverifikasi"&&old.status==="terdaftar"){e.diverifikasi=now;e.diverifikasi_oleh=me.nama}
+    if(e.status==="terdaftar"&&old.status==="diverifikasi"){e.diverifikasi=null;e.diverifikasi_oleh=null}
+    if(e.status==="divalidasi"){e.divalidasi=now;e.divalidasi_oleh=me.nama}
+    D.e[i]=e}
+   if(!keep())throw Error("Penyimpanan browser penuh. Kurangi foto.");audit((i<0?"INSERT":"UPDATE")+" exams",e.no);return e},
+  async users(){await ready;return D.u.map(bersih)},
+  async tambah(u){await ready;const em=u.email.toLowerCase();if(D.u.some(x=>x.email===em))throw Error("Email sudah dipakai");D.u.push(await mk({nama:u.nama,email:em,role:u.role},u.password));keep();audit("TAMBAH AKUN",em+" ("+u.role+")")},
+  async hapus(id){const u=D.u.find(x=>x.id===id);if(!u)return;D.u=D.u.filter(x=>x.id!==id);audit("HAPUS AKUN",u.email)},
+  async audit(){return D.a}, async log(a,o){audit(a,o)},
+  async unggah(data){return data}, async fotoURL(p){return p},
+  async kota(){return D.k},
+  async kotaTambah(r){D.k=D.k.filter(x=>!(same(x.kota,r.kota)&&x.penyakit===r.penyakit&&x.kelompok===r.kelompok&&x.tahun===r.tahun));D.k.push({...r,id:Date.now()+Math.random()});audit("INSERT city_data",r.kota)},
+  async kotaHapus(id){D.k=D.k.filter(x=>x.id!==id);audit("DELETE city_data")}}
+}
+function supaDB(){
+ const sb=supabase.createClient(C.url,C.key,{auth:{storage:sessionStorage}});
+ const ok=({data,error})=>{if(error)throw Error(error.message);return data};
+ const fn=async body=>{const{data,error}=await sb.functions.invoke("kelola-akun",{body});if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch(e){}throw Error(m)}return data};
+ return{
+  async masuk(email,password){const d=ok(await sb.auth.signInWithPassword({email,password}));const p=ok(await sb.from("profiles").select("*").eq("id",d.user.id).maybeSingle());if(!p||!p.aktif){await sb.auth.signOut();throw Error("Akun belum aktif. Hubungi admin.")}me=p;await this.log("MASUK");return p},
+  async keluar(){await this.log("KELUAR");await sb.auth.signOut()},
+  async exams(){return ok(await sb.from("exams").select("*").order("dibuat",{ascending:false}).limit(500))},
+  async simpan(e){const{id,...r}=e;return ok(await(id?sb.from("exams").update(r).eq("id",id):sb.from("exams").insert(r)).select().single())},
+  async users(){return ok(await sb.from("profiles").select("*").order("nama"))},
+  async tambah(u){await fn({aksi:"tambah",...u})}, async hapus(id){await fn({aksi:"hapus",id})},
+  async audit(){return ok(await sb.from("audit").select("*").order("id",{ascending:false}).limit(500))},
+  async log(aksi,objek){await sb.rpc("log_aksi",{aksi,objek:objek??null})},
+  async unggah(data){const path=crypto.randomUUID()+".jpg";ok(await sb.storage.from("foto").upload(path,await(await fetch(data)).blob(),{contentType:"image/jpeg"}));return path},
+  async fotoURL(p){return ok(await sb.storage.from("foto").createSignedUrl(p,600)).signedUrl},
+  async kota(){return ok(await sb.from("city_data").select("*"))}, async kotaTambah(r){ok(await sb.from("city_data").upsert(r,{onConflict:"kota,penyakit,kelompok,tahun"}))}, async kotaHapus(id){ok(await sb.from("city_data").delete().eq("id",id))}}
+}
+let db;
+const can=(...r)=>r.includes(me.role);
+const toast=(m,bad)=>{const t=$("toast");t.textContent=m;t.className=bad?"bad show":"show";clearTimeout(t.h);t.h=setTimeout(()=>t.className="",3500)};
+const guard=f=>async(...a)=>{try{await f(...a)}catch(e){toast(e.message,true)}};
+const tgl=s=>s?new Date(s).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"}):"-";
+const same=(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase();
+const f1=x=>x.toFixed(1).replace(".",",");
+const num=v=>String(v??"").trim()===""?null:Number(String(v).trim().replace(",","."));
+const M={"tree": {"f": "HGB", "t": 12.949999809265137, "l": {"f": "MCV", "t": 100.10000228881836, "l": {"f": "MCV", "t": 79.95000076293945, "l": {"f": "MCHC", "t": 31.899999618530273, "l": {"c": "Iron deficiency anemia", "n": 148, "k": 146}, "r": {"c": "Other microcytic anemia", "n": 40, "k": 40}}, "r": {"f": "MCHC", "t": 31.949999809265137, "l": {"c": "Normocytic hypochromic anemia", "n": 203, "k": 203}, "r": {"c": "Normocytic normochromic anemia", "n": 215, "k": 202}}}, "r": {"c": "Macrocytic anemia", "n": 13, "k": 13}}, "r": {"f": "PLT", "t": 149.5, "l": {"f": "WBC", "t": 10.099999904632568, "l": {"f": "HCT", "t": 39.45000076293945, "l": {"c": "Other microcytic anemia", "n": 1, "k": 1}, "r": {"c": "Thrombocytopenia", "n": 57, "k": 57}}, "r": {"f": "HCT", "t": 39.80000114440918, "l": {"c": "Other microcytic anemia", "n": 4, "k": 2}, "r": {"c": "Leukemia with thrombocytopenia", "n": 9, "k": 9}}}, "r": {"f": "WBC", "t": 10.050000190734863, "l": {"f": "HCT", "t": 35.20000076293945, "l": {"c": "Iron deficiency anemia", "n": 2, "k": 1}, "r": {"c": "Healthy", "n": 258, "k": 258}}, "r": {"c": "Leukemia", "n": 35, "k": 35}}}}, "f1": 0.976};
+const EX={"Normal": {"WBC": 5.2, "LYMp": 19.7, "NEUTp": 72.4, "LYMn": 1.0, "NEUTn": 3.8, "RBC": 4.85, "HGB": 13.2, "HCT": 41.0, "MCV": 84.7, "MCH": 27.2, "MCHC": 32.1, "PLT": 181.0, "PDW": 10.0, "PCT": 0.15}, "Defisiensi besi": {"WBC": 7.2, "LYMp": 30.7, "NEUTp": 60.7, "LYMn": 2.2, "NEUTn": 4.4, "RBC": 3.97, "HGB": 9.0, "HCT": 30.5, "MCV": 77.0, "MCH": 22.6, "MCHC": 29.5, "PLT": 148.0, "PDW": 14.3, "PCT": 0.14}, "Makrositik": {"WBC": 6.0, "LYMp": 9.6, "NEUTp": 83.6, "LYMn": 0.6, "NEUTn": 5.0, "RBC": 3.1, "HGB": 10.5, "HCT": 32.7, "MCV": 105.8, "MCH": 33.8, "MCHC": 32.1, "PLT": 77.0, "PDW": 14.9, "PCT": 0.07}, "Trombositopenia": {"WBC": 5.2, "LYMp": 23.0, "NEUTp": 68.6, "LYMn": 1.2, "NEUTn": 3.6, "RBC": 4.62, "HGB": 13.3, "HCT": 40.9, "MCV": 88.7, "MCH": 28.7, "MCHC": 32.5, "PLT": 146.0, "PDW": 14.1, "PCT": 0.13}, "Leukemia": {"WBC": 16.7, "LYMp": 19.1, "NEUTp": 68.2, "LYMn": 3.2, "NEUTn": 11.4, "RBC": 5.15, "HGB": 14.2, "HCT": 44.8, "MCV": 87.1, "MCH": 27.5, "MCHC": 31.6, "PLT": 151.0, "PDW": 12.8, "PCT": 0.14}};
+const P=[["HGB","Hemoglobin","g/dL",[12,15],[13,17],2,25],["HCT","Hematokrit","%",[36,46],[40,50],8,75],["RBC","Eritrosit","10⁶/µL",[4.1,5.1],[4.5,5.9],.5,10],["MCV","MCV","fL",[80,100],0,50,150],["MCH","MCH","pg",[27,33],0,10,50],["MCHC","MCHC","g/dL",[32,36],0,20,40],["WBC","Leukosit","10³/µL",[4,11],0,.1,500],["PLT","Trombosit","10³/µL",[150,450],0,1,2000],["NEUTp","Neutrofil %","%",[40,70],0,0,100],["LYMp","Limfosit %","%",[20,40],0,0,100],["NEUTn","Neutrofil #","10³/µL",[2,7.5],0,0,200],["LYMn","Limfosit #","10³/µL",[1,4],0,0,200],["PDW","PDW","fL",[9,17],0,5,30],["PCT","PCT","%",[.17,.35],0,0,2]];
+const REQ=["HGB","HCT","MCV","MCHC","WBC","PLT"];
+
+function classify(raw,male,age,preg){
+ const v={},bad=[];
+ for(const p of P){const x=num(raw[p[0]]);if(x===null)continue;if(!isFinite(x)||x<p[5]||x>p[6])bad.push(p[1]);else v[p[0]]=x}
+ const miss=REQ.filter(k=>!(k in v));
+ if(bad.length||miss.length)return{v,bad,miss};
+ let n=M.tree,path=[];
+ while(!n.c){const l=Math.fround(v[n.f])<=n.t;path.push(`${n.f} = ${v[n.f]} ${l?"≤":">"} ${+n.t.toFixed(2)}`);n=l?n.l:n.r}
+ const cutoff=age==="u5"?11:age==="sc"?11.5:preg?11:male?13:12,low=v.HGB<cutoff,mAn=/anemia/i.test(n.c),w=[];
+ let pr=3;
+ if(low!==mAn){w.push(low?`Hb ${v.HGB} di bawah batas anemia WHO (${cutoff}), tetapi model tidak menyebut anemia.`:`Model menyebut anemia, tetapi Hb ${v.HGB} tidak di bawah batas WHO (${cutoff}).`);pr=2}
+ if(age!=="ad"||preg){w.push("Model tidak punya data usia atau status hamil. Jangan andalkan sarannya untuk anak atau ibu hamil.");pr=2}
+ if(Math.abs(v.HGB/v.HCT*100-v.MCHC)>3){w.push("MCHC tidak konsisten dengan Hb dan Ht. Cek salah ketik atau alat.");pr=2}
+ if(mAn)pr=Math.min(pr,2);
+ if(/leukemia/i.test(n.c)){w.push("Label leukemia dari CBC hanyalah skrining. Perlu apusan darah.");pr=1}
+ if(v.PLT<50){w.push("Trombosit sangat rendah. Ikuti prosedur nilai kritis.");pr=1}
+ if(v.HGB<7){w.push("Hb sangat rendah. Ikuti prosedur nilai kritis.");pr=1}
+ return{v,bad,miss,n,path,w,pr,cutoff,anemia:low,id:ID[n.c]||n.c}
+}
+const GRP=[["Eritrosit",["HGB","HCT","RBC","MCV","MCH","MCHC"]],["Leukosit",["WBC","NEUTp","LYMp","NEUTn","LYMn"]],["Trombosit",["PLT","PDW","PCT"]]];
+function cellHTML(mcv,mchc,label){const d=Math.round(Math.max(40,Math.min(130,mcv))*.9),pale=Math.max(15,Math.min(75,45+(33-mchc)*6));
+ return `<div><div class="cell" style="width:${d}px;height:${d}px;background:radial-gradient(circle,#f8d7da 0 ${pale*.6}%,#d9606e ${pale}%,#a82b3f 70%,#8c1d30)"></div><div class="mute">${label}<br>MCV ${mcv} fL, MCHC ${mchc}</div></div>`}
+const ID={"Healthy":"Dalam batas normal","Iron deficiency anemia":"Anemia defisiensi besi","Macrocytic anemia":"Anemia makrositik","Normocytic hypochromic anemia":"Anemia normositik hipokromik","Normocytic normochromic anemia":"Anemia normositik normokromik","Other microcytic anemia":"Anemia mikrositik lain","Thrombocytopenia":"Trombositopenia","Leukemia":"Curiga leukemia","Leukemia with thrombocytopenia":"Curiga leukemia dengan trombositopenia"};
+
+/* WHO GHO, Indonesia, 2000–2019 (estimasi model WHO) */
+const W={np:[32.7,31.9,31.1,30.3,29.6,28.9,28.2,27.6,27.1,26.6,26.3,26.2,26.3,26.6,27,27.6,28.3,29,29.8,30.6],pr:[43.4,42.9,42.5,42.1,41.7,41.3,40.9,40.6,40.4,40.2,40.2,40.3,40.6,41,41.5,42.1,42.7,43.2,43.7,44.2],u5:[43.9,43,42.1,41.2,40.5,39.8,39.1,38.5,37.9,37.5,37.1,36.9,36.9,37,37.2,37.5,37.8,38,38.2,38.4]};
+const SKI={np:[18,"perempuan dewasa"],pr:[27.7,"ibu hamil"],u5:[23.8,"anak di bawah 5 tahun"],m:[14.4,"laki-laki dewasa"],sc:[null,"anak usia 5–14 tahun"]};
+const KASUS="kasus tercatat per 100.000 penduduk per tahun";
+const DZ={
+ anemia:{n:"Anemia",pct:true,u:"Prevalensi: persen penduduk yang anemia",d:"Anemia berarti hemoglobin di bawah batas WHO menurut usia, jenis kelamin, dan kehamilan. Yang dihitung adalah prevalensi, yaitu persen penduduk yang anemia pada suatu waktu."},
+ leukemia:{n:"Leukemia (dugaan)",u:"Insidens: "+KASUS,d:"Leukemia adalah kanker sel darah putih. CBC hanya menyaring, diagnosis pasti perlu apusan darah dan pemeriksaan lanjutan. Yang dihitung adalah insidens, yaitu kasus baru per 100.000 penduduk per tahun."},
+ trombositopenia:{n:"Trombositopenia",u:"Insidens: "+KASUS,d:"Trombosit di bawah 150 ribu/µL. Penyebabnya banyak, misalnya demam berdarah, ITP, atau obat. Yang dihitung adalah kasus tercatat per 100.000 penduduk per tahun."},
+ leukositosis:{n:"Leukositosis",u:"Insidens: "+KASUS,d:"Leukosit di atas 11 ribu/µL, sering karena infeksi atau peradangan. Yang dihitung adalah kasus tercatat per 100.000 penduduk per tahun."},
+ leukopenia:{n:"Leukopenia",u:"Insidens: "+KASUS,d:"Leukosit di bawah 4 ribu/µL, misalnya karena infeksi virus, obat, atau gangguan sumsum tulang. Yang dihitung adalah kasus tercatat per 100.000 penduduk per tahun."},
+ polisitemia:{n:"Polisitemia",u:"Insidens: "+KASUS,d:"Hemoglobin tinggi (di atas 16,5 g/dL laki-laki atau 16 g/dL perempuan). Perlu dibedakan antara polisitemia vera dan sebab lain. Yang dihitung adalah kasus tercatat per 100.000 penduduk per tahun."}};
+const anGroup=e=>e.umur==="u5"?"u5":e.umur==="sc"?"sc":e.hamil?"pr":e.sex==="L"?"m":"np";
+function sugg(c,male){const v=c.v,r=[];if(!c.n)return r;if(c.anemia||/anemia/i.test(c.n.c))r.push("anemia");if(/leukemia/i.test(c.n.c))r.push("leukemia");
+ if(v.PLT<150)r.push("trombositopenia");if(v.WBC>11)r.push("leukositosis");if(v.WBC<4)r.push("leukopenia");if(v.HGB>(male?16.5:16))r.push("polisitemia");return r}
+
+function ols(pts){const n=pts.length,mx=pts.reduce((s,p)=>s+p[0],0)/n,my=pts.reduce((s,p)=>s+p[1],0)/n,sxx=pts.reduce((s,p)=>s+(p[0]-mx)**2,0),b=pts.reduce((s,p)=>s+(p[0]-mx)*(p[1]-my),0)/sxx,a=my-b*mx;
+ const sse=pts.reduce((s,p)=>s+(p[1]-a-b*p[0])**2,0),sst=pts.reduce((s,p)=>s+(p[1]-my)**2,0),se=Math.sqrt(sse/(n-2));
+ const T=[12.71,4.30,3.18,2.78,2.57,2.45,2.36,2.31,2.26,2.23,2.20,2.18,2.16,2.14,2.13,2.12,2.11,2.10,2.09];
+ return{a,b,r2:sst?1-sse/sst:1,at:x=>a+b*x,half:x=>(T[n-3]||2)*se*Math.sqrt(1+1/n+(x-mx)**2/sxx)}}
+const clamp=x=>Math.min(100,Math.max(0,x));
+const YEAR=new Date().getFullYear();
+
+const nice=v=>{const p=10**Math.floor(Math.log10(v||1)),n=v/p;return(n<=1?1:n<=2?2:n<=5?5:10)*p};
+function chart(pts,m,extra,pct=true){
+ const all=pts.concat(extra?[extra]:[]),x0=Math.min(...all.map(p=>p[0])),x1=Math.max(YEAR,...all.map(p=>p[0])),cl=pct?clamp:x=>Math.max(0,x);
+ const top=Math.max(...all.map(p=>p[1]),m?cl(m.at(YEAR)):0),y1=pct?Math.min(100,Math.ceil((top+5)/10)*10):nice((top||1)*1.1);
+ const X=x=>40+(x-x0)/(x1-x0||1)*580,Y=y=>200-y/y1*185,f=m&&pts[0][0];
+ let s=`<svg viewBox="0 0 640 225" role="img" aria-label="Grafik per tahun dengan garis regresi">`;
+ for(let i=0;i<=5;i++){const t=y1/5*i,lb=(Number.isInteger(t)?t:+t.toFixed(1))+(pct?"%":"");s+=`<line x1="40" x2="620" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="34" y="${Y(t)+4}" text-anchor="end">${lb}</text>`}
+ [x0,Math.round((x0+x1)/2),x1].forEach(t=>s+=`<text x="${X(t)}" y="218" text-anchor="middle">${t}</text>`);
+ if(m)s+=`<line x1="${X(f)}" y1="${Y(cl(m.at(f)))}" x2="${X(YEAR)}" y2="${Y(cl(m.at(YEAR)))}" stroke="var(--acc)" stroke-width="2" stroke-dasharray="6 4" class="trend"/>`;
+ s+=pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="var(--fg)"><title>${p[0]}: ${p[1]}${pct?"%":""}</title></circle>`).join("");
+ if(extra)s+=`<rect x="${X(extra[0])-5}" y="${Y(extra[1])-5}" width="10" height="10" fill="var(--lo)"><title>SKI ${extra[0]}: ${extra[1]}%</title></rect>`;
+ return s+"</svg>"}
+function projBlock(pts,pct){const m=ols(pts),d=m.half(YEAR),cl=pct?clamp:x=>Math.max(0,x),u=pct?"%":"";
+ return`<div class="big">${f1(cl(m.at(YEAR)))}${u}</div><p class="mute">Proyeksi ${YEAR} dari regresi linear atas ${pts.length} titik data. Interval 95%: ${f1(cl(m.at(YEAR)-d))}–${f1(cl(m.at(YEAR)+d))}${u}. Tren ${m.b>=0?"naik":"turun"} ${f1(Math.abs(m.b))}${pct?" poin persen":""} per tahun, R² ${m.r2.toFixed(2)}.</p>${chart(pts,m,null,!!pct)}<p class="mute">Titik: data kota. Garis putus-putus: regresi.</p>`}
+function natBlock(g,full){
+ if(g==="m")return`<div class="big">14,4%</div><p class="mute">Nasional, laki-laki dewasa (SKI 2023). Tidak ada deret tahunan untuk diregresikan.</p>`;
+ if(!W[g])return`<p class="mute">Belum ada pembanding nasional untuk kelompok ini.</p>`;
+ const w=W[g].map((y,i)=>[2000+i,y]).slice(12),m=ols(w),ski=SKI[g][0];
+ if(!full)return`<p class="mute">Pembanding nasional (bukan data kota), ${SKI[g][1]}: SKI 2023 ${f1(ski)}%. Regresi WHO 2012–2019 ke ${YEAR}: ${f1(clamp(m.at(YEAR)))}%. Keduanya beda metode.</p>`;
+ return`<div class="stats"><div><div class="big">${f1(ski)}%</div><div class="mute">SKI 2023</div></div><div><div class="big">${f1(clamp(m.at(YEAR)))}%</div><div class="mute">regresi WHO 2012–2019 ke ${YEAR}</div></div></div>${chart(w,m,[2023,ski],true)}<p class="warn">Selisihnya besar: regresi tidak tahu perubahan setelah 2019, dan metode kedua sumber berbeda.</p>`}
+function labFind(ALL,kota,key){const v=(ALL||[]).filter(x=>x.status==="divalidasi"&&same(x.kota,kota));if(!v.length)return"";
+ const k=v.filter(x=>(x.dx||[]).includes(key)).length;return`<p class="mute">Di laboratorium ini: ${k} dari ${v.length} pasien tervalidasi asal ${esc(kota)} didiagnosis ${DZ[key].n.toLowerCase()}.</p>`}
+function dzCard(e,key,KD,ALL){const z=DZ[key],kota=e.kota.trim(),g=key==="anemia"?anGroup(e):"semua",
+ pts=KD.filter(r=>same(r.kota,kota)&&r.penyakit===key&&r.kelompok===g).sort((a,b)=>a.tahun-b.tahun).map(r=>[r.tahun,+r.nilai]);
+ let h=`<div><h3>${z.n}</h3><p class="mute">${z.u}${key==="anemia"?`, kelompok ${SKI[g][1]}`:""}</p>`;
+ if(pts.length>=3)h+=projBlock(pts,!!z.pct);
+ else h+=`<p class="warn">Data ${esc(kota)} untuk ${z.n.toLowerCase()} baru ${pts.length} tahun. Regresi perlu minimal 3 tahun. ${can("sppk","admin")?"Tambahkan lewat menu Data penyakit.":"Dokter atau admin dapat menambahkannya di menu Data penyakit."}</p>`+(pts.length?chart(pts,null,null,!!z.pct):"");
+ if(key==="anemia")h+=natBlock(g,false);
+ return h+labFind(ALL,kota,key)+`</div>`}
+function sebaranHTML(e,dx,KD,ALL){const k=(e.kota||"").trim();
+ if(!dx.length)return`<h2>Gambaran penyakit di kota pasien</h2><p class="mute">Centang diagnosis dokter di atas. Prevalensi dan regresinya di kota ${esc(k||"pasien")} akan muncul di sini.</p>`;
+ if(!k)return`<h2>Gambaran penyakit di kota pasien</h2><div class="warn">Kota tempat tinggal pasien belum diisi, jadi gambaran per kota tidak bisa ditampilkan.</div>`;
+ return`<h2>Gambaran penyakit di ${esc(k)}</h2><p class="mute">Ini gambaran populasi kota, bukan peluang pasien ini mengidap penyakitnya.</p><div class="two">${dx.map(x=>dzCard(e,x,KD,ALL)).join("")}</div>`}
+
+const tag=(t,c="")=>`<span class="tag ${c}">${t}</span>`;
+const stag=s=>tag(STATUS[s],{terdaftar:"p2",diverifikasi:"p3",divalidasi:"p4"}[s]);
+const klas=e=>classify(e.nilai||{},e.sex==="L",e.umur,e.hamil);
+const prio=e=>{const c=klas(e);return c.n?c.pr:0};
+const PRI={1:tag("Segera","p1"),2:tag("Perhatian","p2"),3:tag("Rutin"),0:"-"};
+/* ---------- ekspor ---------- */
+function unduh(nama,isi,tipe){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([isi],{type:tipe}));a.download=nama;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+/* sel yang diawali = + - @ dinetralkan supaya tidak dijalankan sebagai rumus di Excel */
+const csv=rows=>"﻿"+rows.map(r=>r.map(x=>{let s=String(x??"");if(/^[=+\-@]/.test(s)&&isNaN(s))s="'"+s;return`"${s.replace(/"/g,'""')}"`}).join(";")).join("\r\n");
+function laporan(e){const male=e.sex==="L",norm=e.umur==="ad"&&!e.hamil,resmi=e.status==="divalidasi";
+ const rows=GRP.map(([g,ks])=>`<tr><th colspan="5" style="text-align:left">${g}</th></tr>`+ks.filter(k=>num(e.nilai[k])!==null).map(k=>{const p=P.find(x=>x[0]===k),r=male&&p[4]?p[4]:p[3],x=num(e.nilai[k]);return`<tr><td>${p[1]}</td><td>${x}</td><td>${norm?(x<r[0]?"L":x>r[1]?"H":""):""}</td><td>${p[2]}</td><td>${norm?r[0]+" – "+r[1]:"sesuai usia/kondisi"}</td></tr>`}).join("")).join("");
+ const info=[["No. pemeriksaan",e.no],["Nama pasien",e.pasien],["No. rekam medis",e.rm],["Tanggal lahir",e.lahir],["Jenis kelamin",male?"Laki-laki":"Perempuan"],["Kota",e.kota],["Dokter pengirim",e.pengirim],["Waktu daftar",tgl(e.dibuat)],["Waktu validasi",tgl(e.divalidasi)]];
+ return`<div class="lap"><h2 style="text-align:center;margin:0">${esc(C.lab||"Laboratorium Klinik")}</h2><h3 style="text-align:center">Hasil pemeriksaan hematologi lengkap${resmi?"":" (DRAF, belum divalidasi)"}</h3>
+ <table width="100%">${info.map(([a,b])=>`<tr><td width="30%">${a}</td><td>: ${esc(b||"-")}</td></tr>`).join("")}</table>
+ <table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;margin-top:10px"><tr><th>Parameter</th><th>Hasil</th><th>Flag</th><th>Satuan</th><th>Nilai rujukan</th></tr>${rows}</table>
+ <p><b>Diagnosis:</b> ${esc((e.dx||[]).map(k=>DZ[k]?.n).filter(Boolean).join(", ")||"-")}</p><p><b>Kesan:</b> ${esc(e.kesan||"-")}</p><p><b>Catatan:</b> ${esc(e.catatan||"-")}</p>
+ <table width="100%" style="margin-top:28px;text-align:center"><tr><td>Diverifikasi analis (ATLM)<br><br><br><br>${esc(e.diverifikasi_oleh||"(..................)")}</td><td>Divalidasi dokter Sp.PK<br><br><br><br>${esc(e.divalidasi_oleh||"(..................)")}</td></tr></table></div>`}
+/* ---------- halaman ---------- */
+const MENU=[["dash","Dashboard","M3 12l9-8 9 8v9h-6v-6H9v6H3z",Object.keys(ROLE)],["list","Pemeriksaan","M9 3h6v5l4 9a3 3 0 01-3 4H8a3 3 0 01-3-4l4-9z",["pendaftaran","atlm","sppk","auditor"]],["baru","Pendaftaran","M12 5v14M5 12h14",["pendaftaran","atlm"]],["epid","Data penyakit","M4 20V10m6 10V4m6 16v-7m4 7H2",["sppk","admin"]],["akun","Kelola akun","M12 12a4 4 0 100-8 4 4 0 000 8zm-8 9a8 8 0 0116 0",["admin"]],["audit","Audit","M5 3h14v18H5zM9 8h6M9 12h6M9 16h4",["admin","auditor"]],["model","Tentang model","M12 8h.01M11 12h1v5h1M12 3a9 9 0 100 18 9 9 0 000-18z",Object.keys(ROLE)]];
+const V=()=>$("view");
+let cur=null,cam=null;
+const stopCam=()=>{cam?.getTracks().forEach(t=>t.stop());cam=null};
+const PAGE={};
+async function go(v,arg){stopCam();$("app").classList.remove("open");
+ $("nav").querySelectorAll("button").forEach(b=>b.dataset.v===(v==="det"?"list":v)?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+ $("judul").textContent=v==="det"?"Detail pemeriksaan":MENU.find(m=>m[0]===v)[1];
+ V().innerHTML=`<div class="empty">Memuat…</div>`;V().style.animation="none";V().offsetWidth;V().style.animation="";
+ await guard(PAGE[v])(arg);scrollTo(0,0)}
+PAGE.dash=async()=>{const ex=can("admin")?[]:await db.exams(),n=s=>ex.filter(e=>e.status===s).length;
+ const cards=can("admin")?[["Akun aktif",(await db.users()).length],["Catatan audit",(await db.audit()).length]]:[["Menunggu analis",n("terdaftar")],["Menunggu dokter",n("diverifikasi")],["Tervalidasi",n("divalidasi")],["Prioritas segera",ex.filter(e=>e.status!=="divalidasi"&&prio(e)===1).length]];
+ V().innerHTML=`<div class="cards">${cards.map(([l,x])=>`<section><div class="big">${x}</div><div class="mute">${l}</div></section>`).join("")}</div>
+ <section><h2>Tugas ${ROLE[me.role]}</h2><p>${{admin:"Menambah dan menghapus akun, serta memantau audit.",pendaftaran:"Mendaftarkan pasien dan sampel, lalu mencetak hasil yang sudah divalidasi.",atlm:"Memasukkan hasil alat, mengecek mutu, melampirkan foto, lalu memverifikasi.",sppk:"Meninjau hasil terverifikasi, menulis kesan, lalu memvalidasi atau mengembalikan.",auditor:"Membaca hasil dan catatan audit tanpa mengubahnya."}[me.role]}</p>
+ <ol class="steps"><li>Pendaftaran</li><li>Analisis dan verifikasi ATLM</li><li>Validasi dokter Sp.PK</li><li>Hasil dikeluarkan</li></ol></section>`;
+ V().querySelectorAll(".big").forEach(el=>{const t=+el.textContent;if(!t)return;let i=0;const h=setInterval(()=>{el.textContent=Math.round(t*++i/20);if(i>=20)clearInterval(h)},25)})};
+let filter="";
+PAGE.list=async()=>{const ex=await db.exams();
+ V().innerHTML=`<section><div class="row"><label>Cari nama atau nomor<input id="q" value="${esc(filter)}"></label>
+ <button id="xcsv">Ekspor daftar (CSV/Excel)</button>${can("pendaftaran","atlm")?`<label>Impor CSV dari alat<input type="file" id="imp" accept=".csv,text/csv"></label>`:""}</div><div class="scroll" id="tbl"></div></section>`;
+ const draw=()=>{filter=$("q").value;const k=filter.toLowerCase();
+  const r=ex.filter(e=>(e.no+" "+e.pasien).toLowerCase().includes(k)).sort((a,b)=>(a.status==="divalidasi")-(b.status==="divalidasi")||(prio(a)||4)-(prio(b)||4));
+  $("tbl").innerHTML=r.length?`<table><tr><th>Prioritas</th><th>No.</th><th>Pasien</th><th>Status</th><th></th></tr>${r.map(e=>`<tr><td>${PRI[prio(e)]}</td><td>${esc(e.no)}</td><td>${esc(e.pasien)}</td><td>${stag(e.status)}</td><td><button data-id="${esc(e.id)}">Buka</button></td></tr>`).join("")}</table>`:`<div class="empty">Belum ada pemeriksaan. Daftarkan pasien di menu Pendaftaran.</div>`;
+  $("tbl").querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>go("det",b.dataset.id))};
+ $("q").oninput=draw;draw();
+ $("xcsv").onclick=guard(async()=>{unduh("daftar-pemeriksaan.csv",csv([["no","pasien","rm","jenis_kelamin","kota","status","diagnosis","kesan",...P.map(p=>p[0])],...ex.map(e=>[e.no,e.pasien,e.rm,e.sex,e.kota,e.status,(e.dx||[]).map(k=>DZ[k]?.n).join(", "),e.kesan,...P.map(p=>e.nilai?.[p[0]])])]),"text/csv");await db.log("EKSPOR","daftar CSV")});
+ if($("imp"))$("imp").onchange=guard(async ev=>{const L=(await ev.target.files[0].text()).replace(/^﻿/,"").trim().split(/\r?\n/),sep=L[0].includes(";")?";":",",H=L[0].split(sep).map(h=>h.trim());
+  if(!H.includes("HGB")||!H.includes("no"))throw Error("CSV harus punya kolom no dan HGB.");let n=0,gagal=0;
+  for(const l of L.slice(1).filter(x=>x.trim())){const o=Object.fromEntries(l.split(sep).map((c,i)=>[H[i],c.trim()]));
+   try{await db.simpan({no:o.no,pasien:o.pasien||o.no,rm:o.rm||null,sex:/^(l|m)/i.test(o.sex||"")?"L":"P",umur:"ad",hamil:false,nilai:Object.fromEntries(P.filter(p=>o[p[0]]).map(p=>[p[0],o[p[0]]])),foto:[]});n++}catch(e){gagal++}}
+  await go("list");toast(`${n} sampel diimpor${gagal?`, ${gagal} gagal (nomor ganda atau data salah)`:""}.`,gagal>0)})};
+PAGE.baru=async()=>{const known=[...new Set((await db.kota()).map(r=>r.kota))].sort(),no="L"+new Date().toISOString().slice(2,10).replace(/-/g,"")+"-"+String(Math.floor(Math.random()*9000)+1000);
+ V().innerHTML=`<section><h2>Pasien dan sampel baru</h2><div class="fields"><label>No. pemeriksaan<input id="no" value="${no}"></label><label>Nama pasien<input id="pasien"></label><label>No. rekam medis<input id="rm"></label><label>Tanggal lahir<input id="lahir" type="date"></label>
+ <label>Jenis kelamin<select id="sx"><option value="P">Perempuan</option><option value="L">Laki-laki</option></select></label><label>Hamil<select id="hm"><option value="">Tidak</option><option value="1">Ya</option></select></label><label>Kota tempat tinggal<input id="kota" list="kotalist" autocomplete="off"></label><datalist id="kotalist">${known.map(c=>`<option value="${esc(c)}">`).join("")}</datalist><label>Dokter pengirim<input id="kirim"></label></div><button class="p" id="daftar">Daftarkan</button></section>`;
+ $("daftar").onclick=guard(async()=>{const pasien=$("pasien").value.trim(),l=$("lahir").value;if(!pasien||!$("no").value.trim()||!l)throw Error("Isi nomor, nama, dan tanggal lahir.");
+  const th=(Date.now()-new Date(l))/31557600000;if(th<0)throw Error("Tanggal lahir di masa depan.");
+  const e=await db.simpan({no:$("no").value.trim(),pasien,rm:$("rm").value,lahir:l,sex:$("sx").value,umur:th<5?"u5":th<15?"sc":"ad",hamil:$("sx").value==="P"&&!!$("hm").value,kota:$("kota").value.trim(),pengirim:$("kirim").value,nilai:{},foto:[]});
+  if(can("atlm")){toast("Sampel terdaftar.");go("det",e.id)}else{await go("list");toast("Sampel terdaftar. Menunggu ATLM mengisi nilai.")}})};
+let ai=store.get("h_ai",true);
+PAGE.det=async id=>{const ALL=await db.exams(),KD=await db.kota(),e=ALL.find(x=>String(x.id)===String(id));if(!e)throw Error("Data tidak ditemukan");cur=structuredClone(e);cur.dx=cur.dx||[];
+ const edit=e.status==="terdaftar"&&can("atlm"),val=e.status==="diverifikasi"&&can("sppk"),photo=e.status!=="divalidasi"&&can("atlm","sppk")&&(edit||val),male=e.sex==="L",norm=e.umur==="ad"&&!e.hamil,
+ note=me.role==="pendaftaran"&&e.status!=="divalidasi"?"Sampel sedang diproses. Nilai diisi ATLM, lalu divalidasi dokter. Hasil bisa dicetak di sini setelah divalidasi.":e.status==="divalidasi"?"Hasil sudah divalidasi dan terkunci.":e.status==="diverifikasi"?(val?"Nilai terkunci setelah verifikasi ATLM. Tulis diagnosis dan kesan, lalu validasi, atau kembalikan ke analis kalau perlu diperiksa ulang.":"Nilai terkunci setelah verifikasi ATLM. Menunggu dokter Sp.PK."):(edit?"Isi nilai dari alat, lalu klik Verifikasi untuk mengirim ke dokter.":`Nilai diisi oleh ATLM. Peran ${ROLE[me.role]} hanya bisa melihat.`);
+ const stepsH=`<ol class="steps">${["Terdaftar","Diverifikasi ATLM","Divalidasi Sp.PK"].map((s,i)=>`<li class="${i<=["terdaftar","diverifikasi","divalidasi"].indexOf(e.status)?"on":""}">${s}</li>`).join("")}</ol>`;
+ if(me.role==="pendaftaran"&&e.status!=="divalidasi"){V().innerHTML=stepsH+`<section><h2>${esc(e.pasien)}</h2><p class="mute">${esc(e.no)}, ${male?"laki-laki":"perempuan"}${e.hamil?", hamil":""}, ${esc(e.kota||"kota belum diisi")}</p><div class="note">${note}</div><button id="kembali">Kembali ke daftar</button></section>`;$("kembali").onclick=()=>go("list");return}
+ V().innerHTML=`<ol class="steps">${["Terdaftar","Diverifikasi ATLM","Divalidasi Sp.PK"].map((s,i)=>`<li class="${i<=["terdaftar","diverifikasi","divalidasi"].indexOf(e.status)?"on":""}">${s}</li>`).join("")}</ol>
+ <div class="grid"><section><h2>${esc(e.pasien)}</h2><p class="mute">${esc(e.no)}, ${male?"laki-laki":"perempuan"}${e.hamil?", hamil":""}, ${esc(e.kota||"kota belum diisi")}</p><div class="note">${note}</div>
+ ${edit?`<label>Muat contoh nilai dari dataset penelitian<select id="ex"><option value="">Pilih contoh</option>${Object.keys(EX).map(k=>`<option>${k}</option>`).join("")}</select></label>`:""}
+ ${GRP.map(([t,ks])=>`<h3>${t}</h3>`+ks.map(k=>{const p=P.find(x=>x[0]===k),r=male&&p[4]?p[4]:p[3];return`<div class="pr"><div><b>${p[1]}${REQ.includes(k)?" *":""}</b><small>${norm?r[0]+"–"+r[1]:""} ${p[2]}</small></div><input id="f_${k}" inputmode="decimal" aria-label="${p[1]}" value="${esc(e.nilai?.[k])}" ${edit?"":"readonly"}><div class="track">${norm?"<i></i>":""}<u id="u_${k}" hidden></u></div><span id="g_${k}"></span></div>`}).join("")).join("")}</section>
+ <div class="side"><section ${can("pendaftaran")?"hidden":""}><div class="row between"><h2>Saran sistem</h2><label class="switch"><input type="checkbox" id="ai" ${ai?"checked":""}> Mode AI</label></div><div id="out"></div></section>
+ <section ${can("atlm","sppk","auditor")?"":"hidden"}><h2>Foto hasil tes</h2><div id="fotos" class="fotos"></div>${photo?`<div class="row"><label>Pilih foto<input type="file" id="file" accept="image/*" capture="environment"></label><button id="buka">Buka kamera</button></div><div id="camwrap" hidden><video id="vid" autoplay playsinline muted></video><button class="p" id="jepret">Ambil foto</button></div>`:""}</section>
+ <section ${val||(e.dx||[]).length?"":"hidden"}><h2>Diagnosis dokter</h2><p class="mute">${val?"Centang kelainan yang ditegakkan dokter. Gambaran penyakit di kota pasien muncul di bagian bawah halaman.":"Diisi oleh dokter Sp.PK."}</p><div class="dxl">${Object.entries(DZ).map(([k,z])=>`<label class="chk"><input type="checkbox" data-dx="${k}" ${(e.dx||[]).includes(k)?"checked":""} ${val?"":"disabled"}> ${z.n} <span class="tag" id="sg_${k}" hidden>disarankan dari nilai</span></label>`).join("")}</div></section>
+ <section><h2>Verifikasi dan validasi</h2><p class="mute">Analis: ${esc(e.diverifikasi_oleh||"-")} (${tgl(e.diverifikasi)})<br>Dokter: ${esc(e.divalidasi_oleh||"-")} (${tgl(e.divalidasi)})</p>
+ <label>Kesan dokter<textarea id="kesan" ${val?"":"readonly"}>${esc(e.kesan)}</textarea></label><label>Catatan<textarea id="cat" ${edit||val?"":"readonly"}>${esc(e.catatan)}</textarea></label>
+ <div class="row">${edit?`<button id="draf">Simpan</button><button class="p" id="verif">Verifikasi, kirim ke dokter</button>`:""}${val?`<button class="p" id="valid">Validasi hasil</button><button id="balik">Kembalikan ke analis</button>`:""}</div>
+ <h3>Ekspor hasil</h3><div class="row"><button id="pdf">PDF / cetak</button><button id="doc">Word</button><button id="ecsv">CSV</button></div></section></div></div>
+ <section id="sebaran" hidden></section>`;
+ const read=()=>{cur.nilai=Object.fromEntries(P.map(p=>[p[0],$("f_"+p[0]).value.trim()]).filter(x=>x[1]!==""))};
+ const show=()=>{read();const c=klas(cur);
+  for(const p of P){const k=p[0],r=male&&p[4]?p[4]:p[3],x=c.v[k],u=$("u_"+k);u.hidden=x===undefined||!norm;if(!u.hidden)u.style.left=Math.min(99,Math.max(1,25+(x-r[0])/(r[1]-r[0])*50))+"%";
+   $("g_"+k).innerHTML=x===undefined||!norm?(c.bad.includes(p[1])?'<span class="H">Cek nilai</span>':""):x<r[0]?'<span class="L">↓ Rendah</span>':x>r[1]?'<span class="H">↑ Tinggi</span>':"Normal"}
+  cur.saran=c.n?c.id:null;const sg=sugg(c,male);Object.keys(DZ).forEach(k=>{$("sg_"+k).hidden=!sg.includes(k)});
+  $("out").innerHTML=c.bad.length?`<p class="warn">Nilai ${esc(c.bad.join(", "))} tidak masuk akal. Periksa alat atau input.</p>`:c.miss.length?`<div class="empty">Menunggu nilai ${c.miss.join(", ")}.</div>`:
+  `${PRI[c.pr]}${c.w.map(x=>`<div class="warn">${x}</div>`).join("")}`+(ai?`<div class="dx">${c.id}</div><p class="mute">Saran model machine learning, bukan diagnosis. ${c.n.k} dari ${c.n.n} data latih di cabang ini berlabel sama.</p><ol class="path">${c.path.map((s,i)=>`<li style="animation-delay:${i*.15}s">${s}</li>`).join("")}</ol>`:`<p class="mute">Mode AI mati: hanya pengecekan batas dan konsistensi.</p>`)+
+  `<div class="rbc">${cellHTML(90,33,"Acuan normal")}${cellHTML(c.v.MCV,c.v.MCHC,"Pasien")}</div>`;return c};
+ show();
+ const dxSel=()=>val?[...V().querySelectorAll("[data-dx]:checked")].map(x=>x.dataset.dx):(e.dx||[]);
+ const sebar=()=>{const l=dxSel();cur.dx=l;const s=$("sebaran");s.hidden=!(val||l.length);s.innerHTML=sebaranHTML(e,l,KD,ALL)};
+ V().querySelectorAll("[data-dx]").forEach(b=>b.onchange=sebar);sebar();
+ P.forEach(p=>$("f_"+p[0]).oninput=show);
+ $("ai").onchange=()=>{ai=$("ai").checked;store.set("h_ai",ai);show()};
+ if($("ex"))$("ex").onchange=()=>{const x=EX[$("ex").value];if(!x)return;P.forEach(p=>$("f_"+p[0]).value=x[p[0]]??"");show()};
+ const fotos=async()=>{const u=await Promise.all((cur.foto||[]).map(p=>db.fotoURL(p)));$("fotos").innerHTML=u.length?u.map(s=>`<img src="${esc(s)}" alt="Foto hasil tes">`).join(""):`<p class="mute">Belum ada foto.</p>`};
+ if(can("atlm","sppk","auditor"))await fotos();else $("fotos").innerHTML=`<p class="mute">Peran ini tidak membuka foto.</p>`;
+ const save=async(status,msg)=>{const c=show();if(c.bad.length)throw Error("Perbaiki nilai yang tidak masuk akal.");
+  if(status!=="terdaftar"&&c.miss.length)throw Error("Lengkapi parameter wajib.");
+  cur.status=status;cur.dx=dxSel();cur.catatan=$("cat").value;cur.kesan=$("kesan").value;
+  if(status==="divalidasi"&&!cur.kesan.trim())throw Error("Tulis kesan dokter dulu.");
+  await db.simpan(cur);await go("det",cur.id);toast(msg)};
+ const on=(i,f)=>{if($(i))$(i).onclick=guard(f)};
+ on("draf",()=>save("terdaftar","Tersimpan."));on("verif",()=>save("diverifikasi","Terverifikasi, dikirim ke dokter."));
+ on("valid",()=>save("divalidasi","Hasil divalidasi."));on("balik",async()=>{if(!$("cat").value.trim())throw Error("Tulis alasan di Catatan.");await save("terdaftar","Dikembalikan ke analis.")});
+ /* foto: diperkecil lalu langsung disimpan */
+ const addFoto=async(src,w,h)=>{const k=Math.min(1,1200/Math.max(w,h)),c=document.createElement("canvas");c.width=w*k;c.height=h*k;c.getContext("2d").drawImage(src,0,0,c.width,c.height);
+  const typed=cur.nilai,note=$("cat").value,ks=$("kesan").value;
+  const path=await db.unggah(c.toDataURL("image/jpeg",.75));
+  const fresh={...e,foto:[...(e.foto||[]),path],nilai:edit?typed:e.nilai,catatan:note};await db.simpan(fresh);Object.assign(e,fresh);cur.foto=fresh.foto;$("kesan").value=ks;await fotos();toast("Foto tersimpan.")};
+ if($("file"))$("file").onchange=guard(async ev=>{const f=ev.target.files[0];if(!f)return;const img=await createImageBitmap(f);await addFoto(img,img.width,img.height)});
+ on("buka",async()=>{try{cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}})}catch(x){throw Error("Kamera tidak bisa dibuka di sini. Izinkan kamera, buka lewat https, atau pakai Pilih foto.")}$("camwrap").hidden=false;$("vid").srcObject=cam});
+ on("jepret",async()=>{const v=$("vid");if(!v.videoWidth)throw Error("Kamera belum siap.");await addFoto(v,v.videoWidth,v.videoHeight);stopCam();$("camwrap").hidden=true});
+ on("pdf",async()=>{$("cetak").innerHTML=laporan(e);await db.log("EKSPOR",e.no+" PDF");print()});
+ on("doc",async()=>{unduh(`hasil-${e.no}.doc`,`<html><meta charset="utf-8"><body style="font-family:Arial">${laporan(e)}</body></html>`,"application/msword");await db.log("EKSPOR",e.no+" Word")});
+ on("ecsv",async()=>{unduh(`hasil-${e.no}.csv`,csv([["status",e.status],["no",e.no],["pasien",e.pasien],["diagnosis",(e.dx||[]).map(k=>DZ[k]?.n).join(", ")],["kesan",e.kesan],["parameter","hasil","satuan"],...P.map(p=>[p[1],e.nilai?.[p[0]],p[2]])]),"text/csv");await db.log("EKSPOR",e.no+" CSV")})};
+PAGE.akun=async()=>{const u=await db.users();
+ V().innerHTML=`<section><h2>Tambah akun</h2><div class="fields"><label>Nama<input id="an"></label><label>Email<input id="ae" type="email"></label><label>Peran<select id="ar">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}" ${k==="pendaftaran"?"selected":""}>${v}</option>`).join("")}</select></label><label>Kata sandi awal (min. 8)<input id="ap" type="password" autocomplete="new-password"></label></div><button class="p" id="add">Tambah akun</button></section>
+ <section><h2>Daftar akun</h2><div class="scroll"><table><tr><th>Nama</th><th>Email</th><th>Peran</th><th></th></tr>${u.map(x=>`<tr><td>${esc(x.nama)}</td><td>${esc(x.email)}</td><td>${ROLE[x.role]}</td><td>${x.id===me.id?"Akun kamu":`<button data-del="${esc(x.id)}">Hapus</button>`}</td></tr>`).join("")}</table></div></section>`;
+ $("add").onclick=guard(async()=>{const o={nama:$("an").value.trim(),email:$("ae").value.trim().toLowerCase(),role:$("ar").value,password:$("ap").value};if(!o.nama||!/^\S+@\S+\.\S+$/.test(o.email))throw Error("Isi nama dan email yang benar.");if(o.password.length<8)throw Error("Kata sandi minimal 8 karakter.");await db.tambah(o);await go("akun");toast("Akun ditambahkan.")});
+ V().querySelectorAll("[data-del]").forEach(b=>b.onclick=guard(async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Klik lagi untuk hapus";return}await db.hapus(b.dataset.del);await go("akun");toast("Akun dihapus.")}))};
+PAGE.audit=async()=>{const a=await db.audit();
+ V().innerHTML=`<section><div class="row between"><h2>Jejak audit</h2><button id="xa">Ekspor CSV</button></div><div class="scroll"><table><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Objek</th></tr>${a.map(x=>`<tr><td>${tgl(x.waktu)}</td><td>${esc(x.aktor_nama||"sistem")}</td><td>${esc(x.aksi)}</td><td>${esc(x.objek)}</td></tr>`).join("")}</table></div></section>`;
+ $("xa").onclick=guard(async()=>{unduh("audit.csv",csv([["waktu","pengguna","aksi","objek"],...a.map(x=>[x.waktu,x.aktor_nama,x.aksi,x.objek])]),"text/csv");await db.log("EKSPOR","audit")})};
+let zk="anemia",gk="np",kota="";
+PAGE.epid=async()=>{const all=await db.kota(),exAll=can("admin")?[]:await db.exams(),edit=can("sppk","admin"),z=DZ[zk],g=zk==="anemia"?gk:"semua",
+ cities=[...new Set([...all.map(r=>r.kota),...exAll.map(e=>e.kota).filter(Boolean)])].sort();
+ if(!kota)kota=cities[0]||"";
+ const name=kota.trim(),own=all.filter(r=>same(r.kota,name)&&r.penyakit===zk&&r.kelompok===g).sort((a,b)=>a.tahun-b.tahun),pts=own.map(r=>[r.tahun,+r.nilai]);
+ let h=`<section><h2>Apa yang dihitung di sini</h2><p>${z.d}</p><p class="mute">Angka per kota tidak tersedia terbuka tiap tahun di Indonesia, jadi grafik memakai rekap yang dimasukkan dokter atau admin, misalnya dari Dinkes atau rumah sakit. Regresi linear baru dihitung kalau ada minimal 3 tahun data. Hasilnya gambaran populasi kota, bukan peluang seorang pasien.</p></section>
+ <section><div class="row"><label>Kota<input id="kt" list="kl2" value="${esc(kota)}" placeholder="Ketik nama kota" autocomplete="off"></label><datalist id="kl2">${cities.map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+ <label>Penyakit<select id="zp">${Object.entries(DZ).map(([k,v])=>`<option value="${k}" ${k===zk?"selected":""}>${v.n}</option>`).join("")}</select></label>
+ ${zk==="anemia"?`<label>Kelompok<select id="kl">${Object.entries(SKI).map(([k,v])=>`<option value="${k}" ${k===gk?"selected":""}>${v[1]}</option>`).join("")}</select></label>`:""}</div>
+ <div class="two"><div><h3>${esc(name)||"Pilih kota"}: ${z.n}</h3><p class="mute">${z.u}</p>`;
+ if(!name)h+=`<p class="warn">Isi nama kota dulu.</p>`;
+ else if(pts.length>=3)h+=projBlock(pts,!!z.pct);
+ else h+=`<p class="warn">Belum ada proyeksi kota. Perlu data minimal 3 tahun (ada ${pts.length}).</p>`+(pts.length?chart(pts,null,null,!!z.pct):"");
+ if(name)h+=labFind(exAll,name,zk);
+ if(edit)h+=`<div class="row"><label>Tahun<input id="yy" size="6" inputmode="numeric"></label><label>Nilai (${z.pct?"%":"per 100.000"})<input id="pp" size="8" inputmode="decimal"></label><label>Sumber<input id="ss" placeholder="mis. Dinkes ${YEAR-1}"></label><button id="add">Tambah data</button></div>
+ <div class="row"><label>Impor CSV (kolom: kota, penyakit, kelompok, tahun, nilai, sumber)<input type="file" id="impk" accept=".csv,text/csv"></label></div>`;
+ if(own.length)h+=`<table><tr><th>Tahun</th><th>${z.pct?"%":"Per 100.000"}</th><th>Sumber</th><th></th></tr>${own.map(r=>`<tr><td>${r.tahun}</td><td>${r.nilai}</td><td>${esc(r.sumber||"-")}</td><td>${edit?`<button data-del="${r.id}">Hapus</button>`:""}</td></tr>`).join("")}</table>`;
+ h+=`</div><div><h3>Pembanding nasional, bukan data kota</h3>`;
+ if(zk==="anemia")h+=natBlock(g,true)+`<p class="mute">Sumber: <a href="https://www.indexmundi.com/facts/indonesia/prevalence-of-anemia/" target="_blank" rel="noopener">WHO lewat IndexMundi</a>, <a href="https://apjcn.qdu.edu.cn/34_3_430.pdf" target="_blank" rel="noopener">APJCN 34(3)</a>, <a href="https://eprints.uad.ac.id/82330/2/T1_2000036089_BAB_I__250227081247.pdf" target="_blank" rel="noopener">skripsi UAD</a>. Cek ke laporan asli SKI.</p>`;
+ else h+=`<p class="mute">Belum ada deret nasional untuk ${z.n.toLowerCase()} yang bisa dipakai sebagai pembanding di sini. Pakai data kota dari Dinkes atau rumah sakit.</p>`;
+ V().innerHTML=h+`</div></div></section>`;
+ $("kt").onchange=()=>{kota=$("kt").value;go("epid")};$("zp").onchange=()=>{zk=$("zp").value;go("epid")};if($("kl"))$("kl").onchange=()=>{gk=$("kl").value;go("epid")};
+ if($("add"))$("add").onclick=guard(async()=>{const y=num($("yy").value),p=num($("pp").value);if(!name||!(Number.isInteger(y)&&y>=1990&&y<=YEAR&&p!==null&&p>=0&&(!z.pct||p<=100)))throw Error("Isi kota, tahun, dan nilai dengan benar.");await db.kotaTambah({kota:name,penyakit:zk,kelompok:g,tahun:y,nilai:p,sumber:$("ss").value});go("epid")});
+ if($("impk"))$("impk").onchange=guard(async ev=>{const f=ev.target.files[0];if(!f)return;const L=(await f.text()).replace(/^﻿/,"").trim().split(/\r?\n/),sep=L[0].includes(";")?";":",",H=L[0].split(sep).map(x=>x.trim().toLowerCase());
+  if(!["kota","penyakit","tahun","nilai"].every(k=>H.includes(k)))throw Error("CSV harus punya kolom kota, penyakit, tahun, nilai.");let n=0,gagal=0;
+  for(const l of L.slice(1).filter(x=>x.trim())){const o=Object.fromEntries(l.split(sep).map((c,i)=>[H[i],c.trim().replace(/^"|"$/g,"")])),pk=Object.keys(DZ).find(k=>k===o.penyakit.toLowerCase()||DZ[k].n.toLowerCase()===o.penyakit.toLowerCase());
+   const y=num(o.tahun),v=num(o.nilai),kg=pk==="anemia"?(SKI[(o.kelompok||"np").toLowerCase()]?(o.kelompok||"np").toLowerCase():null):"semua";
+   if(!o.kota||!pk||!kg||!(Number.isInteger(y)&&y>=1990&&y<=YEAR&&v!==null&&v>=0&&(!DZ[pk].pct||v<=100))){gagal++;continue}
+   try{await db.kotaTambah({kota:o.kota,penyakit:pk,kelompok:kg,tahun:y,nilai:v,sumber:o.sumber||"impor CSV"});n++}catch(x){gagal++}}
+  await go("epid");toast(`${n} baris diimpor${gagal?`, ${gagal} dilewati (penyakit, kelompok, tahun, atau nilai tidak valid)`:""}.`,gagal>0)});
+ V().querySelectorAll("[data-del]").forEach(b=>b.onclick=guard(async()=>{await db.kotaHapus(+b.dataset.del||b.dataset.del);go("epid")}))};
+PAGE.model=async()=>{V().innerHTML=`<section><h2>Model machine learning</h2><p>Decision tree kedalaman 4, dilatih dari 1.232 data CBC (Kaggle). Macro-F1 ${M.f1} pada 247 data uji.</p><div class="warn">Label dataset tampaknya dibuat dari aturan CBC, ada nilai mustahil di dataset, dan model tidak memakai usia atau jenis kelamin. Belum diuji secara klinis.</div><p>Kelas: ${Object.values(ID).join(", ")}.</p></section><section><h2>Peran machine learning di sistem</h2><p>Model hanya mengerjakan satu langkah: dari 14 nilai CBC, menyarankan kelompok kelainan dan menunjukkan jalur keputusannya. Pendaftaran, verifikasi, validasi, audit, dan laporan adalah sistem informasi biasa. Diagnosis tetap ditegakkan dokter, dan regresi di menu Data penyakit memakai data kota yang dimasukkan, bukan keluaran model.</p></section>`};
+/* ---------- masuk dan keluar ---------- */
+function show(id){["splash","login","app"].forEach(x=>$(x).hidden=x!==id)}
+$("mulai").onclick=()=>{show("login");$("em").focus()};
+async function masuk(){$("le").hidden=true;try{db=db||(LOCAL?localDB():supaDB());await db.masuk($("em").value.trim(),$("pw").value)}catch(e){$("le").textContent=e.message;$("le").hidden=false;return}
+ $("pw").value="";mulaiApp()}
+function mulaiApp(){$("who").innerHTML=`<b>${esc(me.nama)}</b><br>${ROLE[me.role]}`;
+ $("nav").innerHTML=MENU.filter(m=>m[3].includes(me.role)).map(m=>`<button data-v="${m[0]}"><svg viewBox="0 0 24 24"><path d="${m[2]}"/></svg>${m[1]}</button>`).join("");show("app");go("dash")}
+$("masuk").onclick=masuk;$("lf").onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT")masuk()};
+$("nav").onclick=e=>{const b=e.target.closest("button");if(b)go(b.dataset.v)};
+$("burger").onclick=()=>$("app").classList.toggle("open");
+$("exit").onclick=guard(async()=>{stopCam();filter="";kota="";try{await db.keluar()}finally{me=null;db=null;$("view").innerHTML="";$("cetak").innerHTML="";show("splash")}});
+$("theme").onclick=()=>{const r=document.documentElement,d=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=d?"light":"dark"};
+/* ---------- animasi sel darah di halaman awal dan login ---------- */
+function bloodCells(host){
+ const cv=document.createElement("canvas");cv.className="cells";cv.setAttribute("aria-hidden","true");host.prepend(cv);
+ const ctx=cv.getContext("2d");
+ let W=0,H=0,dpr=1,items=[],last=0,raf=0;
+ const R=(a,b)=>a+Math.random()*(b-a);
+ function make(spawn){
+  const k=Math.random(),type=k<.72?"rbc":k<.82?"wbc":"plt";
+  const r=type==="rbc"?R(12,30):type==="wbc"?R(22,34):R(3,6);
+  return{
+   type,r,x:R(0,W),y:spawn?R(0,H):H+r+R(30,150),
+   // Kecepatan dalam piksel per detik: sangat pelan, bukan per frame.
+   vy:R(7,14)*(type==="plt"?1.08:1),
+   sw:R(2,5),sp:R(.12,.24),ph:R(0,6.28),
+   rot:R(0,6.28),vr:R(-.008,.008),tilt:R(.65,.95),a:R(.30,.52)
+  };
+ }
+ function size(){
+  dpr=Math.min(2,devicePixelRatio||1);W=host.clientWidth;H=host.clientHeight;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  // Lebih banyak sel darah, tersebar merata di seluruh area.
+  const n=Math.max(42,Math.min(110,Math.round(W*H/12500)));
+  items=Array.from({length:n},()=>make(true));
+  // Sebar posisi awal dengan pola grid acak agar tidak bergerombol.
+  const cols=Math.ceil(Math.sqrt(n*W/Math.max(H,1)));
+  const rows=Math.ceil(n/cols);
+  items.forEach((it,i)=>{
+   const col=i%cols, row=Math.floor(i/cols);
+   it.x=(col+(0.08+Math.random()*0.84))*W/cols;
+   it.y=(row+(0.08+Math.random()*0.84))*H/rows;
+  });
+ }
+ function draw(it,t){
+  const x=it.x+Math.sin(t*it.sp+it.ph)*it.sw;
+  ctx.save();ctx.translate(x,it.y);ctx.rotate(it.rot);ctx.scale(1,it.tilt);ctx.globalAlpha=it.a;
+  if(it.type==="rbc"){
+   const g=ctx.createRadialGradient(0,0,it.r*.15,0,0,it.r);
+   g.addColorStop(0,"#7a2a4a");g.addColorStop(.35,"#c23a55");g.addColorStop(.8,"#e0556b");g.addColorStop(1,"#f08a98");
+   ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,it.r,0,6.283);ctx.fill();
+  }else if(it.type==="wbc"){
+   ctx.fillStyle="#efe9fb";ctx.beginPath();ctx.arc(0,0,it.r,0,6.283);ctx.fill();ctx.fillStyle="#7d55c7";
+   for(const[dx,dy,s]of[[-.3,-.1,.42],[.12,.2,.38],[.22,-.22,.3]]){ctx.beginPath();ctx.arc(dx*it.r,dy*it.r,s*it.r,0,6.283);ctx.fill()}
+  }else{ctx.fillStyle="#f4c97a";ctx.beginPath();ctx.arc(0,0,it.r,0,6.283);ctx.fill()}
+  ctx.restore();
+ }
+ function render(now){
+  raf=0;
+  if(!host.offsetParent){last=0;raf=requestAnimationFrame(render);return;}
+  if(cv.width!==Math.round(host.clientWidth*dpr)||cv.height!==Math.round(host.clientHeight*dpr))size();
+  const dt=last?Math.min((now-last)/1000,.05):0;last=now;
+  const seconds=now/1000;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  for(const it of items){
+   it.y-=it.vy*dt;
+   it.rot+=it.vr*dt;
+   if(it.y < -it.r-10)Object.assign(it,make(false));
+   draw(it,seconds);
+  }
+  raf=requestAnimationFrame(render);
+ }
+ function start(){if(!raf)raf=requestAnimationFrame(render)}
+ size();start();
+ window.addEventListener("resize",size);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;last=0}else start()});
+}
+bloodCells($("splash"));bloodCells($("login"));
+if(LOCAL){$("pilih").hidden=false;$("akunPilih").innerHTML=Object.entries(ROLE).map(([k,v])=>`<button type="button" data-r="${k}">${v}</button>`).join("");$("akunPilih").onclick=e=>{if(e.target.dataset.r){$("em").value=e.target.dataset.r+"@hemacheck.id";$("pw").value="hema1234"}}}
+show("splash");
+</script>
+</html>
