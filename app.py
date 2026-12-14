@@ -19,6 +19,7 @@ st.set_page_config(
 )
 
 DATA_PATH = Path(__file__).parent / "diagnosed_cbc_data_v4.csv"
+
 LABEL_COL = "Diagnosis"
 
 FEATURES = [
@@ -46,7 +47,7 @@ def load_model():
     missing = [col for col in required if col not in df.columns]
 
     if missing:
-        raise ValueError(f"Kolom dataset tidak lengkap: {missing}")
+        raise ValueError(f"Kolom tidak ditemukan: {missing}")
 
     df = df[required].copy()
 
@@ -56,8 +57,7 @@ def load_model():
     df = df.drop_duplicates()
     df = df.dropna(subset=[LABEL_COL])
 
-    # Mengikuti konfigurasi notebook:
-    # kelas dengan jumlah sampel kurang dari 6 dibuang
+    # Mengikuti konfigurasi training sebelumnya
     counts = df[LABEL_COL].value_counts()
     valid_classes = counts[counts >= 6].index
     df = df[df[LABEL_COL].isin(valid_classes)].copy()
@@ -81,9 +81,11 @@ def load_model():
 
 try:
     model, df = load_model()
+
 except Exception as error:
-    st.error(f"Gagal memuat model atau dataset: {error}")
+    st.error(f"Gagal memuat model: {error}")
     st.stop()
+
 
 # ==========================================
 # 3. HEADER
@@ -91,45 +93,43 @@ except Exception as error:
 
 st.title("🩸 Verifikasi Hematologi Lengkap")
 
-st.markdown(
-    """
-    Sistem pendukung pemeriksaan darah lengkap berbasis
-    Machine Learning menggunakan algoritma **Decision Tree**.
+st.markdown("""
+Sistem pendukung pemeriksaan darah lengkap berbasis
+Machine Learning menggunakan algoritma **Decision Tree**.
 
-    Masukkan hasil pemeriksaan CBC untuk mendapatkan
-    saran klasifikasi dari model.
-    """
-)
+Masukkan hasil pemeriksaan CBC untuk memperoleh
+saran klasifikasi dari model.
+""")
 
-st.info(
-    "Aplikasi ini merupakan prototipe akademik, bukan alat "
-    "diagnosis medis. Hasil harus diverifikasi oleh tenaga medis."
-)
+st.info("""
+Aplikasi ini merupakan prototipe akademik.
+Hasil prediksi bukan diagnosis medis dan harus
+diverifikasi oleh tenaga kesehatan.
+""")
+
 
 # ==========================================
 # 4. INFORMASI DATASET
 # ==========================================
 
-total_data = len(df)
-total_classes = df[LABEL_COL].nunique()
-
 col1, col2, col3 = st.columns(3)
 
-col1.metric("Jumlah Data", f"{total_data:,}")
+col1.metric("Jumlah Data", f"{len(df):,}")
 col2.metric("Parameter CBC", len(FEATURES))
-col3.metric("Jumlah Kelas", total_classes)
+col3.metric("Jumlah Kelas", df[LABEL_COL].nunique())
 
 st.divider()
 
+
 # ==========================================
-# 5. FORM INPUT CBC
+# 5. INPUT PEMERIKSAAN CBC
 # ==========================================
 
 st.header("1. Input Hasil Pemeriksaan CBC")
 
 st.caption(
-    "Masukkan nilai sesuai hasil laboratorium. "
-    "Satuan mengikuti format dataset sumber."
+    "Masukkan nilai berdasarkan hasil laboratorium. "
+    "Gunakan satuan yang sama dengan dataset pelatihan."
 )
 
 defaults = df[FEATURES].median()
@@ -152,8 +152,7 @@ with st.form("cbc_form"):
                 feature,
                 min_value=0.0,
                 value=float(defaults[feature]),
-                format="%.3f",
-                key=f"input_{feature}"
+                format="%.3f"
             )
 
             input_values[feature] = value
@@ -163,8 +162,9 @@ with st.form("cbc_form"):
         use_container_width=True
     )
 
+
 # ==========================================
-# 6. PREDIKSI DAN DECISION PATH
+# 6. SIMPAN HASIL PREDIKSI
 # ==========================================
 
 if submitted:
@@ -178,27 +178,48 @@ if submitted:
 
     st.session_state["prediction"] = prediction
     st.session_state["input_values"] = input_values
+    st.session_state["has_prediction"] = True
+
+
+# ==========================================
+# 7. TAMPILKAN HASIL PREDIKSI
+# ==========================================
+
+if st.session_state.get("has_prediction", False):
+
+    prediction = st.session_state["prediction"]
+    input_values = st.session_state["input_values"]
+
+    input_df = pd.DataFrame(
+        [input_values],
+        columns=FEATURES
+    )
 
     st.divider()
 
     st.header("2. Hasil Klasifikasi Model")
 
-    st.success(f"Saran klasifikasi model: **{prediction}**")
-
-    st.warning(
-        "Hasil ini merupakan prediksi berdasarkan pola dataset, "
-        "bukan diagnosis pasien."
+    st.success(
+        f"Saran klasifikasi model: {prediction}"
     )
 
-    # --------------------------------------
-    # Decision Path
-    # --------------------------------------
+    st.warning(
+        "Hasil ini merupakan prediksi algoritma berdasarkan "
+        "dataset, bukan diagnosis pasien."
+    )
+
+
+    # ======================================
+    # 8. DECISION PATH
+    # ======================================
 
     st.subheader("Jalur Keputusan Decision Tree")
 
     tree_model = model.named_steps["model"]
 
-    transformed = model.named_steps["imputer"].transform(input_df)
+    transformed = model.named_steps["imputer"].transform(
+        input_df
+    )
 
     node_indicator = tree_model.decision_path(transformed)
     leaf_id = tree_model.apply(transformed)[0]
@@ -235,8 +256,9 @@ if submitted:
 
     st.write(f"**Node akhir:** {leaf_id}")
 
+
     # ======================================
-    # 7. VERIFIKASI DOKTER
+    # 9. VERIFIKASI DOKTER
     # ======================================
 
     st.divider()
@@ -244,8 +266,8 @@ if submitted:
     st.header("3. Verifikasi Dokter")
 
     st.write(
-        "Dokter dapat meninjau hasil prediksi dan memberikan "
-        "keputusan verifikasi."
+        "Dokter dapat meninjau hasil prediksi dan "
+        "memberikan keputusan verifikasi."
     )
 
     with st.form("doctor_verification"):
@@ -262,7 +284,7 @@ if submitted:
 
         doctor_notes = st.text_area(
             "Catatan dokter:",
-            placeholder="Masukkan catatan atau hasil evaluasi..."
+            placeholder="Masukkan catatan evaluasi..."
         )
 
         verified = st.form_submit_button(
@@ -274,10 +296,13 @@ if submitted:
         st.session_state["verification"] = verification
         st.session_state["doctor_notes"] = doctor_notes
 
-        st.success("Verifikasi tersimpan dalam sesi aplikasi.")
+        st.success(
+            "Verifikasi tersimpan dalam sesi aplikasi."
+        )
+
 
     # ======================================
-    # 8. RINGKASAN PEMERIKSAAN
+    # 10. RINGKASAN PEMERIKSAAN
     # ======================================
 
     st.divider()
@@ -291,7 +316,10 @@ if submitted:
     ]
 
     for feature, value in input_values.items():
-        summary.append(f"{feature}: {value}")
+
+        summary.append(
+            f"{feature}: {value}"
+        )
 
     summary.extend([
         "",
@@ -306,7 +334,7 @@ if submitted:
         "CATATAN DOKTER:",
         st.session_state.get("doctor_notes", ""),
         "",
-        "Catatan: Hasil model bukan diagnosis medis."
+        "Hasil model bukan diagnosis medis."
     ])
 
     report = "\n".join(summary)
@@ -318,8 +346,9 @@ if submitted:
         mime="text/plain"
     )
 
+
 # ==========================================
-# 9. DISTRIBUSI DATASET
+# 11. DISTRIBUSI KELAS DATASET
 # ==========================================
 
 st.divider()
@@ -335,13 +364,17 @@ distribution = (
 st.bar_chart(distribution)
 
 with st.expander("Lihat tabel distribusi kelas"):
+
     st.dataframe(
-        distribution.rename("Jumlah Data").to_frame(),
+        distribution.rename(
+            "Jumlah Data"
+        ).to_frame(),
         use_container_width=True
     )
 
+
 # ==========================================
-# 10. INFORMASI MODEL
+# 12. INFORMASI MODEL
 # ==========================================
 
 st.divider()
@@ -355,19 +388,18 @@ st.write("**Random State:** 42")
 st.write("**Imputasi:** Median")
 st.write("**Jumlah Fitur:** 14")
 
-st.caption(
-    "Model dilatih ulang dari dataset saat aplikasi pertama kali "
-    "dijalankan. Skor evaluasi pada notebook tidak otomatis "
-    "menjadi ukuran akurasi klinis aplikasi."
-)
+st.caption("""
+Model dilatih ulang dari dataset saat aplikasi pertama
+kali dijalankan. Skor evaluasi notebook tidak otomatis
+menjadi ukuran akurasi klinis aplikasi.
+""")
 
-st.warning(
-    "Dataset sumber memiliki keterbatasan kualitas dan label. "
-    "Model belum divalidasi secara eksternal menggunakan data "
-    "pasien rumah sakit."
-)
+st.warning("""
+Dataset sumber memiliki keterbatasan kualitas dan label.
+Model belum divalidasi secara eksternal menggunakan
+data pasien rumah sakit.
+""")
 
 st.caption(
     "Proyek akademik | Machine Learning untuk Data Medis"
 )
-
