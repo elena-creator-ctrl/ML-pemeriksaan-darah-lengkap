@@ -6,7 +6,7 @@
 
 {% macro flag_chip(flag) %}{% set c = FLAG_UI[flag] %}<span class="{{ c[1] }}">{{ c[0] }}</span>{% endmacro %}
 
-{% macro prio_tag(o) %}{% if o.prioritas != 'rutin' %} <span class="text-body-sm {{ 'text-critical' if o.prioritas == 'stat' else 'text-warning' }}">({{ PRIORITAS[o.prioritas].label }})</span>{% endif %}{% endmacro %}
+{% macro prio_tag(o) %}{% if o.prioritas != 'rutin' %} <span class="text-body-sm text-warning">({{ PRIORITAS[o.prioritas].label }})</span>{% endif %}{% endmacro %}
 
 {% macro penjamin_chip(pj) %}
   {% set cls = {'BPJS': 'bg-success-container text-on-success-container', 'Umum': 'bg-light-surface-container-high text-light-on-surface-variant', 'Asuransi': 'bg-info-container text-on-info-container'}[pj] %}

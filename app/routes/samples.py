@@ -35,7 +35,7 @@ def tubes_for(oid):
 def index():
     q = request.args.get("q", "").strip()
     rows = query(BASE + """ WHERE o.status IN ('menunggu','dipanggil') AND (p.nama LIKE ? OR o.no_order LIKE ? OR o.kode_antrian LIKE ?)
-                           ORDER BY (o.prioritas='stat') DESC, (o.prioritas='cito') DESC, o.tgl_order""", (f"%{q}%",) * 3)
+                           ORDER BY (o.prioritas='cito') DESC, o.tgl_order""", (f"%{q}%",) * 3)
     return render_template("samples/index.html", rows=rows, q=q)
 
 

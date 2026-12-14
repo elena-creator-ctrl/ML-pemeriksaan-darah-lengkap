@@ -24,9 +24,8 @@ PAY_CHIP = {
     "belum":    ("Belum dibayar", CHIP + "bg-warning-container text-on-warning-container"),
 }
 PRIORITAS = {
-    "rutin": {"prefix": "B", "label": "Rutin", "opsi": "Rutin (Antrian B)"},
+    "rutin": {"prefix": "B", "label": "Biasa", "opsi": "Biasa (Antrian B)"},
     "cito":  {"prefix": "C", "label": "Cito", "opsi": "Cito / Urgent (Antrian C)"},
-    "stat":  {"prefix": "S", "label": "STAT", "opsi": "STAT — Darurat IGD (Antrian S)"},
 }
 ASAL = ["Rawat Jalan", "Rawat Inap", "IGD"]
 UNIT_SARAN = ["Poli Penyakit Dalam", "Poli Anak", "Poli Umum", "Poli Jantung", "Poli Kandungan",
@@ -226,7 +225,7 @@ def next_no_rm(db):
 
 
 def next_order_numbers(db, prioritas="rutin", day=None):
-    """(no_order, kode_antrian). Antrian terpisah per prioritas: B rutin, C cito, S stat."""
+    """(no_order, kode_antrian). Antrian terpisah per prioritas: B biasa, C cito."""
     day = day or date.today()
     pre = day.strftime("%Y-%m-%d")
     n = db.execute("SELECT COUNT(*) c FROM lab_order WHERE tgl_order LIKE ?", (pre + "%",)).fetchone()["c"] + 1

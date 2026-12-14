@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 from flask import Blueprint, Response, flash, g, redirect, render_template, request, url_for
 
 from ..db import get_db, query
-from ..services import STATUS, audit, now_str, qc_status
+from ..services import PRIORITAS, STATUS, audit, now_str, qc_status
 from .auth import roles_required
 
 bp = Blueprint("reports", __name__, url_prefix="/reports")
@@ -96,7 +96,7 @@ def export():
         c.font = Font(bold=True, color="FFFFFF"); c.fill = PatternFill("solid", fgColor="6D3FC4")
     for r in rows:
         ws.append([r["no_order"], r["kode_antrian"], r["tgl_order"], r["no_rm"], r["pasien"], r["dokter"],
-                   r["prioritas"].upper(), r["tests"], STATUS[r["status"]]["label"], r["dx_dokter"]])
+                   PRIORITAS[r["prioritas"]]["label"], r["tests"], STATUS[r["status"]]["label"], r["dx_dokter"]])
     for col, w in zip("ABCDEFGHIJK", (19, 9, 17, 10, 22, 26, 10, 38, 15, 30, 4)):
         ws.column_dimensions[col].width = w
     buf = io.BytesIO(); wb.save(buf)

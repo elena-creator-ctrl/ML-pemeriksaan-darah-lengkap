@@ -49,7 +49,7 @@ def index():
     args += [f"%{q}%"] * 3
     rows = query(BASE + f""" WHERE {where} AND (p.nama LIKE ? OR o.no_order LIKE ? OR o.kode_antrian LIKE ?)
                     ORDER BY CASE o.status WHEN 'validasi1' THEN 0 WHEN 'diperiksa' THEN 1 WHEN 'sampel_diambil' THEN 2 ELSE 3 END,
-                    (o.prioritas='stat') DESC, o.tgl_order DESC LIMIT 40""", args)
+                    (o.prioritas='cito') DESC, o.tgl_order DESC LIMIT 40""", args)
     return render_template("results/index.html", rows=rows, q=q, st=st)
 
 

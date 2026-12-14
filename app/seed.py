@@ -208,10 +208,10 @@ def seed_all(conn):
         for i in range(rng.randint(5, 10)):
             pt = patients[rng.choice(pids)]
             dt = datetime.combine(day, datetime.min.time()) + timedelta(hours=7 + i // 2, minutes=rng.randint(0, 59))
-            pr = rng.choices(["rutin", "cito", "stat"], [8, 1.2, 0.8])[0]
+            pr = rng.choices(["rutin", "cito"], [8, 2])[0]
             make_order(day, pt, rng.choice(paket), "selesai", dt, prioritas=pr,
-                       asal="IGD" if pr == "stat" else rng.choice(["Rawat Jalan"] * 3 + ["Rawat Inap"]),
-                       unit="Instalasi Gawat Darurat" if pr == "stat" else rng.choice(units),
+                       asal="IGD" if pr == "cito" else rng.choice(["Rawat Jalan"] * 3 + ["Rawat Inap"]),
+                       unit="Instalasi Gawat Darurat" if pr == "cito" else rng.choice(units),
                        diag=rng.choice(diags), reject_first=rng.random() < 0.06)
     # Riwayat Budi Hartono (untuk delta check) & Budi S. pada slide kuliah tamu
     d7 = today - timedelta(days=7)
@@ -232,7 +232,7 @@ def seed_all(conn):
         ("00-12-02", ["HEM-DL"], "selesai", at(130), "rutin", "Rawat Jalan", "Poli Umum", "R50.9 — Demam, tidak spesifik", None, ("full", "QRIS")),
         ("00-12-03", ["HEM-DL"], "selesai", at(115), "rutin", "Rawat Jalan", "Poli Penyakit Dalam", "D64.9 — Anemia, tidak spesifik", None, ("full", "Tunai")),
         ("00-12-04", ["HEM-DL"], "diperiksa", at(70), "cito", "Rawat Inap", "Ruang Melati", "D64.9 — Anemia, tidak spesifik", None, ("dp", 50000)),
-        ("00-12-05", ["HEM-DL"], "validasi1", at(60), "stat", "IGD", "Instalasi Gawat Darurat", "D64.9 — Anemia, tidak spesifik",
+        ("00-12-05", ["HEM-DL"], "validasi1", at(60), "cito", "IGD", "Instalasi Gawat Darurat", "D64.9 — Anemia, tidak spesifik",
          {"HB": "6.8", "HCT": "22.0", "WBC": "14.8", "PLT": "210", "RBC": "3.10"}, "none"),
         ("00-12-06", ["HEM-DL"], "dipanggil", at(25), "rutin", "Rawat Jalan", "Poli Penyakit Dalam", "D64.9 — Anemia, tidak spesifik", None, "none"),
         ("00-12-07", ["HEM-DL"], "menunggu", at(15), "rutin", "Rawat Jalan", "Poli Umum", "D64.9 — Anemia, tidak spesifik", None, "none"),

@@ -68,7 +68,7 @@ def test_beranda_tetap_menampilkan_tugas_lama_yang_belum_selesai():
     conn = sqlite3.connect(app.config["DATABASE"])
     conn.execute("UPDATE lab_order SET tgl_order='2000-01-02 ' || substr(tgl_order,12)")
     conn.commit()
-    no = conn.execute("SELECT no_order FROM lab_order WHERE status NOT IN ('selesai','batal') ORDER BY (prioritas='stat') DESC, tgl_order").fetchone()[0]
+    no = conn.execute("SELECT no_order FROM lab_order WHERE status NOT IN ('selesai','batal') ORDER BY (prioritas='cito') DESC, tgl_order").fetchone()[0]
     conn.close()
 
     assert no in c.get("/").get_data(as_text=True)
@@ -101,7 +101,7 @@ def test_data_hari_ini_sesuai_desain():
     app, c = make()
     with app.app_context():
         assert query("SELECT COUNT(*) c FROM lab_order WHERE tgl_order LIKE date('now','localtime')||'%'", one=True)["c"] == 8
-        o = order_today(app, "S-01")
+        o = order_today(app, "C-02")
         assert o["status"] == "validasi1"
         r = {x["kode"]: (x["nilai"], x["flag"]) for x in query(
             "SELECT p.kode, r.nilai, r.flag FROM order_result r JOIN test_parameter p ON p.id=r.parameter_id WHERE r.order_id=?", (o["id"],))}
@@ -114,12 +114,12 @@ def test_alur_lengkap_order_sampai_validasi_2_tahap():
     app, c = make()
     t = tok(c, "/orders/baru")
     r = c.post("/orders/baru", data={"csrf_token": t, "patient_id": 7, "doctor_id": 1, "asal": "Rawat Jalan", "unit_asal": "Poli Umum",
-                                     "prioritas": "stat", "persiapan": "Non-Puasa", "test_id": tid(app, "HEM-DL"), "diagnosa": "I10 — Hipertensi esensial"})
+                                     "prioritas": "cito", "persiapan": "Non-Puasa", "test_id": tid(app, "HEM-DL"), "diagnosa": "I10 — Hipertensi esensial"})
     assert r.status_code == 302
     with app.app_context():
         o = query("SELECT * FROM lab_order ORDER BY id DESC LIMIT 1", one=True)
         oid = o["id"]
-        assert o["kode_antrian"] == "S-02" and o["status"] == "menunggu"
+        assert o["kode_antrian"] == "C-04" and o["status"] == "menunggu"
     c.post(f"/orders/{oid}/panggil", data={"csrf_token": t})
     assert status(app, oid) == "dipanggil"
     # identitas belum dicentang -> ditolak
@@ -176,7 +176,7 @@ def test_alur_lengkap_order_sampai_validasi_2_tahap():
 def test_nilai_kritis_wajib_dilaporkan_saat_validasi_1():
     app, c = make()
     t = tok(c, "/orders/")
-    # order STAT hari ini sudah validasi1; buat order baru bernilai kritis
+    # order Cito hari ini sudah validasi1; buat order baru bernilai kritis
     ca = app.test_client(); login(ca, "laboran"); ta = tok(ca, "/orders/baru")
     ca.post("/orders/baru", data={"csrf_token": ta, "patient_id": 7, "doctor_id": 1, "test_id": tid(app, "HEM-DL")})
     with app.app_context():
@@ -350,7 +350,7 @@ if __name__ == "__main__":
 def test_pelaporan_resmi_draf_kirim_dan_cetak():
     app, c = make()
     with app.app_context():
-        o = order_today(app, "S-01")                     # validasi1: siap divalidasi akhir
+        o = order_today(app, "C-02")                     # validasi1: siap divalidasi akhir
     oid = o["id"]
     assert c.get(f"/orders/{oid}/cetak").status_code == 302          # belum selesai -> tidak bisa cetak
     html = c.get(f"/orders/{oid}/laporan").get_data(as_text=True)

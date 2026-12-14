@@ -24,7 +24,7 @@ def index():
                       JOIN test_parameter tp ON tp.id=r.parameter_id
                       WHERE r.flag IN ('HH','LL') AND o.status IN ('diperiksa','validasi1') GROUP BY o.id ORDER BY o.id""")
     tugas = query("""SELECT o.*, p.nama pasien FROM lab_order o JOIN patient p ON p.id=o.patient_id
-                     WHERE o.status NOT IN ('selesai','batal') ORDER BY (o.prioritas='stat') DESC, o.tgl_order LIMIT 6""")
+                     WHERE o.status NOT IN ('selesai','batal') ORDER BY (o.prioritas='cito') DESC, o.tgl_order LIMIT 6""")
     return render_template("dashboard.html", alur=alur, kritis=kritis, tugas=tugas, salam=greeting())
 
 

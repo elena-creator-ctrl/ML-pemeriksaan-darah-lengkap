@@ -30,7 +30,7 @@ def queue_snapshot():
     current = query(BASE + """ WHERE o.tgl_order LIKE ? AND o.status='dipanggil'
                               ORDER BY o.waktu_panggil DESC LIMIT 1""", (like,), one=True)
     nxt = {}
-    for k in ("stat", "cito", "rutin"):
+    for k in ("cito", "rutin"):
         nxt[k] = query(BASE + """ WHERE o.tgl_order LIKE ? AND o.status='menunggu' AND o.prioritas=?
                                  ORDER BY o.jumlah_panggil, o.tgl_order LIMIT 1""", (like, k), one=True)
     waiting = query("SELECT COUNT(*) c FROM lab_order WHERE tgl_order LIKE ? AND status='menunggu'", (like,), one=True)["c"]
