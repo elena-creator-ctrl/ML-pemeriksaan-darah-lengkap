@@ -26,16 +26,6 @@
   </nav>
 </aside>
 <div class="konten min-h-screen flex flex-col p-4 pb-8 gap-4 max-w-[1440px] mx-auto">
-  {% if active in ('pasien', 'master') %}
-  <nav aria-label="Menu lainnya" class="no-print flex gap-6 overflow-x-auto border-b border-light-outline-variant">
-    {% for label, icon, href, on in [
-      ('Data Pasien', 'person_add', url_for('patients.index'), active == 'pasien'),
-      ('Master Data', 'dataset',    url_for('master.tests'),   ep.startswith('master')),
-      ('Laporan',     'table_view', url_for('reports.index'),  ep.startswith('reports'))] %}
-    <a href="{{ href }}"{% if on %} aria-current="page"{% endif %} class="flex items-center gap-2 py-2 border-b-2 whitespace-nowrap font-title text-title-md {{ 'border-light-primary text-light-on-surface' if on else 'border-transparent text-light-on-surface-variant hover:text-light-primary' }}">{{ m.ico(icon, 18) }}<span>{{ label }}</span></a>
-    {% endfor %}
-  </nav>
-  {% endif %}
   <!-- Header -->
   <header class="no-print flex flex-wrap items-center justify-between gap-3 md:gap-4">
       <a href="{{ url_for('dashboard.index') }}" class="flex items-center gap-2 sm:gap-3 min-w-0">

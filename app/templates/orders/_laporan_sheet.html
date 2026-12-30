@@ -57,7 +57,7 @@
 
   <div class="border {{ ln }}">
     <div class="bg-light-surface-container-low px-2.5 py-1.5 border-b {{ ln }} font-bold uppercase tracking-wide text-label-sm">Rangkuman Hasil Pemeriksaan Laboratorium</div>
-    <table class="w-full border-collapse text-left tabular-nums">
+    <div class="overflow-x-auto"><table class="w-full border-collapse text-left tabular-nums">
       <thead><tr class="border-b {{ ln }} bg-light-surface-container-low font-semibold">
         <th class="px-2 py-1.5 border-r {{ ln }} w-10 text-center">No</th><th class="px-2 py-1.5 border-r {{ ln }}">Parameter Pemeriksaan</th><th class="px-2 py-1.5 border-r {{ ln }} text-right">Hasil</th>
         <th class="px-2 py-1.5 border-r {{ ln }} text-center">Nilai Rujukan</th><th class="px-2 py-1.5 border-r {{ ln }}">Satuan</th><th class="px-2 py-1.5 text-center">Ket.</th></tr></thead>
@@ -75,7 +75,7 @@
           <td class="px-2 py-1.5 text-center font-semibold {{ 'text-on-critical-container font-bold' if krit else ('text-success' if fl == 'N' else 'text-warning') }}">{{ FLAG_KET[fl] if res else '-' }}</td>
         </tr>{% endfor %}
       </tbody>{% endfor %}
-    </table>
+    </table></div>
   </div>
 
   <div class="border {{ ln }} grid grid-cols-12">

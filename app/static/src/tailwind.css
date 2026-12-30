@@ -212,6 +212,26 @@
   .side a { flex: none; }
 }
 
+/* Di layar sempit tombol Simpan menempel di bawah */
+@media (max-width: 1023px) {
+  .simpan { position: fixed; left: 16px; right: 16px; bottom: 12px; z-index: 30; }
+  .simpan .btn { box-shadow: 0 8px 24px -8px rgb(76 40 137 / .55); }
+  .konten:has(.simpan) { padding-bottom: 84px; }
+}
+@media (min-width: 861px) and (max-width: 1023px) { .simpan { left: 112px; } }
+
+/* Posisi nilai terhadap rentang rujukan: pita tengah = normal */
+.rentang { position: relative; height: 8px; width: 100%; min-width: 120px; max-width: 220px; margin-bottom: 4px; border-radius: 99px; background: linear-gradient(90deg, rgb(217 119 6 / .22) 25%, rgb(22 163 74 / .35) 25% 75%, rgb(217 119 6 / .22) 75%); }
+.rentang i { position: absolute; top: -3px; width: 6px; height: 14px; margin-left: -3px; border-radius: 3px; background: #15803d; box-shadow: 0 0 0 2px #fff; }
+.rentang.luar i { background: #b45309; } .rentang.kritis i { background: #b91c1c; }
+@media (max-width: 640px) {
+  .tbl-hasil thead, .tbl-hasil .cell-lalu { display: none; }
+  .tbl-hasil, .tbl-hasil tbody { display: block; }
+  .tbl-hasil tr { display: grid; grid-template-columns: 1fr auto; }
+  .tbl-hasil tr > td[colspan] { grid-column: 1 / -1; }
+  .tbl-hasil .cell-rentang { grid-row: 2; }
+}
+
 /* Material Symbols (subset lokal) */
 .material-symbols-outlined {
   font-family: "Material Symbols Outlined";
@@ -234,4 +254,11 @@
 /* sentuhan ungu */
 @layer components { .card { border-radius: 18px; box-shadow: 0 1px 2px rgb(76 40 137 / .06), 0 10px 30px -18px rgb(76 40 137 / .35); }
   .btn { border-radius: 999px; } .input { border-radius: 12px; } .tab, .tab-on { border-radius: 999px; } }
-@media screen { body { background-image: radial-gradient(900px 420px at 100% -5%, rgb(var(--c-light-primary) / .13), transparent 70%), radial-gradient(700px 380px at -10% 0%, rgb(236 72 153 / .07), transparent 70%); background-attachment: fixed; } }
+@media screen { body { background-image: radial-gradient(900px 560px at 95% 0%, rgb(236 150 225 / .30), transparent 70%), radial-gradient(900px 620px at 0% 35%, rgb(150 165 255 / .28), transparent 70%), linear-gradient(180deg, rgb(var(--c-light-primary) / .16), rgb(var(--c-light-primary) / .05)); background-attachment: fixed; } }
+/* Beranda: ubin pastel dan panel kaca */
+.ubin { display: flex; flex-direction: column; height: 100%; padding: 20px; border-radius: 28px; color: #2a1a4a; border: 1px solid rgb(255 255 255 / .7); transition: transform .15s; }
+.ubin:hover { transform: translateY(-3px); } .ubin:focus-visible { outline: 3px solid #6d3fc4; outline-offset: 2px; }
+.ubin-lilac { background: #dccdfb; } .ubin-pink { background: #f8cfea; } .ubin-biru { background: #cbd4ff; } .ubin-krem { background: #fdf3c4; }
+.card.kaca { border-radius: 28px; border-color: rgb(255 255 255 / .8); background: rgb(255 255 255 / .65); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.dark .card.kaca { background: rgb(255 255 255 / .05); border-color: rgb(255 255 255 / .1); }
+@media (prefers-reduced-motion: reduce) { .ubin, .ubin:hover { transition: none; transform: none; } }

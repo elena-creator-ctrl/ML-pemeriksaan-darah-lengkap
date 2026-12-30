@@ -1,37 +1,47 @@
 {% extends "base.html" %}{% block title %}Beranda{% endblock %}
 {% import "_macros.html" as m with context %}
 {% block content %}
-{% set box = 'bg-light-surface-container-lowest rounded-2xl shadow-sm' %}
-<section class="flex flex-wrap items-end justify-between gap-3 pt-2">
-  <div><h1 class="font-headline text-headline-lg text-light-on-surface">Hai, {{ g.user.nama.split(',')[0] }}!</h1>
-    <p class="font-body text-body-md text-light-on-surface-variant">Selamat {{ salam }}. Mau mengerjakan apa hari ini?</p></div>
+<section class="pt-4 pb-1">
+  <h1 class="font-headline text-[40px] sm:text-[56px] leading-none tracking-tight text-light-on-surface mb-2">Hai, {{ g.user.nama.split(',')[0] }}</h1>
+  <p class="font-body text-body-md text-light-on-surface-variant">Selamat {{ salam }}. {% if kritis %}Ada {{ kritis|length }} hasil kritis yang perlu ditangani dulu.{% else %}Tidak ada hasil kritis yang menunggu.{% endif %}</p>
 </section>
-<section aria-label="Alur pemeriksaan" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-{% for judul, ket, n, href, art in [
- ('Order', 'order hari ini', alur.order, url_for('orders.index'), '<rect x="34" y="10" width="52" height="62" rx="8" fill="#ece5ff"/><rect x="48" y="5" width="24" height="12" rx="4" fill="#6d4bd8"/><path d="M44 34h32M44 46h32M44 58h20" stroke="#6d4bd8" stroke-width="4" stroke-linecap="round"/>'),
- ('Ambil sampel', 'menunggu diambil', alur.sampel, url_for('samples.index'), '<rect x="46" y="8" width="28" height="12" rx="3" fill="#6d4bd8"/><path d="M49 20h22v40a11 11 0 0 1-22 0z" fill="#ece5ff"/><path d="M49 42h22v18a11 11 0 0 1-22 0z" fill="#ff6b81"/>'),
- ('Input & cek CBC', 'perlu dikerjakan', alur.input, url_for('results.index'), '<rect x="24" y="10" width="72" height="48" rx="8" fill="#ece5ff"/><path d="M34 40h12l6-16 10 26 7-18 5 8h12" fill="none" stroke="#6d4bd8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M48 70h24M60 58v12" stroke="#6d4bd8" stroke-width="5" stroke-linecap="round"/>'),
- ('Validasi dokter', 'menunggu dokter', alur.validasi, url_for('results.index', status='validasi1'), '<path d="M60 6l30 11v20c0 19-13 31-30 37-17-6-30-18-30-37V17z" fill="#ece5ff"/><path d="M46 39l10 10 19-20" fill="none" stroke="#6d4bd8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>')] %}
-  <a href="{{ href }}" class="{{ box }} p-4 flex flex-col gap-2 hover:shadow-lg transition-shadow">
-    <svg viewBox="0 0 120 80" class="w-full h-20" aria-hidden="true">{{ art|safe }}</svg>
-    <span class="font-title text-title-md text-light-on-surface">{{ judul }}</span>
-    <span class="font-body text-body-sm text-light-on-surface-variant"><b class="text-title-lg text-light-primary tabular-nums">{{ n }}</b> {{ ket }}</span></a>
-{% endfor %}
+
+{% if kritis %}<section aria-label="Nilai kritis" class="flex flex-col gap-2">
+  {% for o in kritis %}<a href="{{ url_for('results.form', oid=o.id) }}" class="rounded-2xl px-5 py-4 bg-critical text-on-critical flex flex-wrap items-center gap-x-4 gap-y-2 hover:opacity-95">
+    {{ m.ico('warning', 28) }}<span class="flex-1 min-w-[12rem]"><b class="block font-title text-title-lg">{{ o.pasien }}</b><span class="text-body-md">Kritis: {{ o.rincian }}</span></span>
+    <span class="px-4 py-2 rounded-full bg-light-surface-container-lowest text-critical font-label text-label-lg">Buka hasil</span></a>{% endfor %}
+</section>{% endif %}
+
+<nav aria-label="Alur pemeriksaan">
+  <ol class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+  {% for judul, ket, n, href, icon, warna in [
+    ('Order', 'order hari ini', alur.order, url_for('orders.index'), 'clinical_notes', 'lilac'),
+    ('Ambil sampel', 'menunggu diambil', alur.sampel, url_for('samples.index'), 'qr_code_scanner', 'pink'),
+    ('Input & cek CBC', 'perlu dikerjakan', alur.input, url_for('results.index'), 'biotech', 'biru'),
+    ('Validasi dokter', 'menunggu dokter', alur.validasi, url_for('results.index', status='validasi1'), 'verified', 'krem')] %}
+    <li><a href="{{ href }}" class="ubin ubin-{{ warna }}">
+      <span class="w-11 h-11 rounded-full bg-white/70 flex items-center justify-center">{{ m.ico(icon, 22) }}</span>
+      <span class="font-headline text-[52px] leading-none tabular-nums mt-4">{{ n }}</span>
+      <span class="font-title text-title-md">{{ judul }}</span>
+      <span class="font-body text-body-sm opacity-80">{{ ket }}</span></a></li>
+  {% endfor %}
+  </ol>
+</nav>
+
+<section class="card kaca p-4 sm:p-6 flex flex-col">
+  <div class="flex items-center justify-between gap-3 pb-2"><h2 class="font-title text-title-lg text-light-on-surface">Tugas berjalan</h2>
+    <a href="{{ url_for('orders.index') }}" class="font-label text-label-md text-light-primary hover:underline">Lihat semua order</a></div>
+  {% for o in tugas %}
+  {% if o.status in ('menunggu','dipanggil') %}{% set aksi, tujuan = 'Ambil sampel', url_for('samples.form', oid=o.id) %}
+  {% elif o.status == 'sampel_diambil' %}{% set aksi, tujuan = 'Input hasil', url_for('results.form', oid=o.id) %}
+  {% elif o.status == 'diperiksa' %}{% set aksi, tujuan = 'Cek hasil', url_for('results.form', oid=o.id) %}
+  {% else %}{% set aksi, tujuan = 'Validasi', url_for('results.form', oid=o.id) %}{% endif %}
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 border-t border-light-outline-variant">
+    <span class="w-16 font-mono text-mono-md {{ 'text-critical font-semibold' if o.prioritas == 'cito' else 'text-light-on-surface-variant' }}">{{ o.kode_antrian }}</span>
+    <a href="{{ url_for('orders.detail', oid=o.id) }}" class="flex-1 min-w-[10rem]"><b class="block text-light-on-surface">{{ o.pasien }}</b><span class="font-body text-body-sm text-light-on-surface-variant">{{ o.no_order }}{% if o.prioritas == 'cito' %}, <span class="text-critical font-semibold">Cito</span>{% endif %}</span></a>
+    <span class="sm:w-36">{{ m.chip(o.status) }}</span>
+    <a href="{{ tujuan }}" class="btn {{ 'btn-primary' if loop.first else 'btn-outline' }} ml-auto sm:w-32">{{ aksi }}</a>
+  </div>
+  {% else %}{{ m.empty('task_alt', 'Semua order sudah selesai.') }}{% endfor %}
 </section>
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-  <section class="{{ box }} p-5 flex flex-col gap-3">
-    <h2 class="font-title text-title-lg text-light-on-surface">Nilai kritis</h2>
-    {% for o in kritis %}<a href="{{ url_for('results.form', oid=o.id) }}" class="rounded-xl p-3 bg-critical-container text-on-critical-container flex items-center gap-3">
-      {{ m.ico('warning', 20) }}<span class="min-w-0"><b class="block truncate">{{ o.pasien }}</b><span class="text-body-sm">{{ o.rincian }}</span></span></a>
-    {% else %}<p class="font-body text-body-md text-light-on-surface-variant">Tidak ada nilai kritis yang menunggu.</p>{% endfor %}
-  </section>
-  <section class="{{ box }} p-5 lg:col-span-2 flex flex-col gap-1">
-    <div class="flex items-center justify-between"><h2 class="font-title text-title-lg text-light-on-surface">Tugas berjalan</h2>
-      <a href="{{ url_for('orders.index') }}" class="font-label text-label-md text-light-primary hover:underline">Lihat semua order</a></div>
-    {% for o in tugas %}<a href="{{ url_for('orders.detail', oid=o.id) }}" class="flex flex-wrap items-center justify-between gap-2 py-3 border-b border-light-outline-variant last:border-0 hover:bg-light-surface-container-low">
-      <span class="min-w-0"><b class="block text-light-on-surface truncate">{{ o.pasien }}</b><span class="text-body-sm text-light-on-surface-variant">{{ o.no_order }}, {{ o.tgl_order|tgl }}</span></span>
-      {{ m.chip(o.status) }}</a>
-    {% else %}{{ m.empty('task_alt', 'Semua order sudah selesai.') }}{% endfor %}
-  </section>
-</div>
 {% endblock %}

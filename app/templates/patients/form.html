@@ -2,7 +2,7 @@
 {% import "_macros.html" as m with context %}
 {% block content %}
 {% call m.page_head('Tambah Pasien' if mode == 'baru' else 'Ubah Data Pasien', 'No. RM ' ~ no_rm ~ (' dibuat otomatis; NIK diperiksa agar tidak duplikat' if mode == 'baru' else '')) %}{% endcall %}
-<form method="post" class="card max-w-3xl"><div class="p-5 grid md:grid-cols-2 gap-4">{{ m.csrf() }}
+<form method="post" class="card w-full max-w-3xl mx-auto"><div class="p-5 grid md:grid-cols-2 gap-4">{{ m.csrf() }}
   <label class="md:col-span-2"><span class="lbl">Nama Lengkap</span><input class="input mt-1.5" name="nama" required value="{{ p.get('nama','') }}"></label>
   <label><span class="lbl">NIK (16 digit)</span><input class="input mt-1.5 font-mono" name="nik" required maxlength="16" pattern="\d{16}" inputmode="numeric" value="{{ p.get('nik','') or '' }}"></label>
   <input type="hidden" name="penjamin" value="{{ p.get('penjamin') or 'Umum' }}">

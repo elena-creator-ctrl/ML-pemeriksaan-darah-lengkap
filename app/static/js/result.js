@@ -27,6 +27,13 @@
     if (!cell) return;
     cell.innerHTML = flag ? '<span class="' + CHIP + UI[flag][1] + '">' + UI[flag][0] + "</span>" : "";
     var crit = flag === "HH" || flag === "LL";
+    var bar = $("#bar_" + pid);
+    if (bar) {
+      var dot = bar.firstElementChild, val = num(el.value), lo = +el.dataset.lo, hi = +el.dataset.hi;
+      dot.hidden = isNaN(val);
+      if (!isNaN(val)) dot.style.left = Math.max(2, Math.min(98, 25 + (val - lo) / (hi - lo) * 50)) + "%";
+      bar.classList.toggle("kritis", crit); bar.classList.toggle("luar", flag === "H" || flag === "L");
+    }
     if (row) row.classList.toggle("bg-critical-container/25", crit);
     el.classList.toggle("border-critical", crit); el.classList.toggle("text-critical", crit);
     if (delta && el.dataset.prev) {
@@ -63,6 +70,15 @@
     el.addEventListener("change", upd);
   });
 
+  // Kirim ke dokter dikunci selama ada isian yang belum disimpan
+  function belumSimpan() {
+    var kirim = $("#btn-kirim"), pesan = $("#belum-simpan");
+    if (kirim) { kirim.disabled = true; pesan.hidden = false; }
+  }
+  ["input", "change"].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { if (e.target.form && e.target.form.id === "hasil-form") belumSimpan(); });
+  });
+
   var btn = $("#btn-alat");
   if (btn) btn.addEventListener("click", function () {
     btn.disabled = true;
@@ -75,6 +91,7 @@
         var h = document.getElementById("alat_" + pid); if (h) h.value = "1";
       });
       Object.keys(tests).forEach(derive);
+      belumSimpan();
     }).finally(function () { btn.disabled = false; });
   });
 })();

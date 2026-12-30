@@ -110,7 +110,7 @@
     </article>
   </div>
 
-  <div class="lg:col-span-7 flex flex-col gap-2">
+  <div class="lg:col-span-7 flex flex-col gap-2 min-w-0">
     <div class="no-print flex items-center justify-between card px-4 py-2.5">
       <div class="flex items-center gap-2">{{ m.ico('description', 18, 'text-light-primary') }}<span class="font-title text-title-md">Pratinjau Dokumen Resmi (Kop RS)</span></div>
       <span class="font-label text-label-sm px-2.5 py-1 rounded-full {{ 'bg-success-container text-on-success-container' if terkirim else 'bg-warning-container text-on-warning-container' }}">{{ 'Terkirim' if terkirim else 'Menunggu Pengiriman' }}</span></div>
